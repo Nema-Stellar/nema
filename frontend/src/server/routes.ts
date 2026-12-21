@@ -11,6 +11,7 @@ import { history, realizedApy } from "./snapshots";
 import { serialize } from "./soroban";
 import { nudgeRebalance } from "./keeper";
 import { tick } from "./tick";
+import { vaultAlerts } from "./vault-alerts";
 import { position, vaultState } from "./vault";
 
 const log = logger("api");
@@ -32,6 +33,8 @@ app.onError((err, c) => {
   log.error(`${c.req.method} ${c.req.path}`, String(err));
   return c.json({ error: "upstream_unavailable" }, 502);
 });
+
+app.route("/alerts", vaultAlerts);
 
 app.get("/health", (c) => c.json({ ok: true }));
 
