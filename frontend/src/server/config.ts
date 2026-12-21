@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import deployment from "@/config/deployment.json";
+import { loadServerDeployment } from "@/config/server-deployment";
 
 const Env = z.object({
   ALERTS_ORIGIN: z.url().refine((value) => new URL(value).origin === value && value.startsWith("https://")).optional(),
@@ -26,7 +26,7 @@ const env = Env.parse(process.env);
 export const config = {
   ...env,
   supabaseUrl: env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL,
-  deployment,
+  deployment: loadServerDeployment(),
 };
 
 /** Mainnet references from NEMA_BRIEF.md (verified on StellarExpert). */

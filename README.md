@@ -28,6 +28,7 @@ HackMeridian 2026 · Lisbon. Product decisions live in `NEMA_BRIEF.md`; the buil
 | `contracts/integration-tests` | Vault + adapter + mock lending, with real wallet auth trees |
 | `backend` | Hono API (mainnet stats, yields, vault state, faucet), keeper, event indexer |
 | `frontend` | Next.js 16 app: landing, `/app` vault, `/transparency` |
+| `sdk` | `@nema/earn-sdk`: TypeScript SDK and embeddable `<nema-earn>` widget for wallets (see `sdk/README.md`) |
 | `scripts/deploy-testnet.sh` | Full testnet deployment; writes `deployments/testnet.json` |
 
 ## Run it
@@ -85,3 +86,46 @@ existing maintenance cron detects pause/unpause, peg guard changes, newly
 impaired strategies and share-price drops. `ALERTS_SHARE_DROP_BPS` defaults
 to 100 (1%). A depositor signs a five-minute SEP-53 challenge, then confirms
 their email. Alerts can be turned off from the unsubscribe link in any message.
+
+## Select a Stellar network
+
+Set `NEMA_NETWORK=testnet` (the default) or `NEMA_NETWORK=mainnet` at runtime.
+The standalone backend loads `deployments/<network>.json`; set
+`DEPLOYMENT_FILE` to override that path. The Next.js server ships a default
+testnet record and reads `NEMA_TESTNET_DEPLOYMENT_JSON` or
+`NEMA_MAINNET_DEPLOYMENT_JSON` from its runtime environment. Pass the contents of
+the corresponding deployment file. A mainnet deployment requires a real
+record. Use `deployments/mainnet.example.json` to assemble it after deployment.
+
+The deployment, network passphrase and asset contract IDs must agree. Mainnet
+startup also checks the RPC network and that the listed contract instances exist.
+The browser receives only the public deployment record. Mainnet keeps the
+trustline controls and disables the faucet, Friendbot and mock keeper actions.
+
+Run `cd backend && npx tsx --test test/network-config.test.mts` to test config
+validation with local fixtures, without an RPC connection.
+
+## Supabase migrations
+
+The ordered files in `supabase/migrations` create the application schema and register the
+keeper and housekeeping schedules. For a fresh local project with Docker and the
+[Supabase CLI](https://supabase.com/docs/reference/cli/introduction), run:
+
+```sh
+supabase start
+supabase migration up --local
+psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/access.test.sql
+```
+
+For a hosted project, run `supabase link --project-ref YOUR_PROJECT_REF`, review
+`supabase db push --dry-run`, then run `supabase db push`. A database previously
+initialized by the SQL editor can apply these same migrations. The first preserves
+existing tables and rows. The second updates the two jobs by name.
+
+In the hosted Supabase Vault, add secrets named `nema_app_url` and
+`nema_cron_secret`. Use your deployment's HTTPS origin and the value configured
+as its `CRON_SECRET`. The tick job stays idle until both values exist and reads
+them at call time. Use Vault to rotate the values. Housekeeping runs independently.
+
+Review the jobs in the Supabase Cron dashboard under `nema-tick` and
+`nema-housekeeping`. The access check uses a transaction that rolls back its test rows.
