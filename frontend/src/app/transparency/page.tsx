@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { KeeperHealth } from "@/components/transparency/KeeperHealth";
 import { Badge, Card } from "@/components/ui/Card";
 import { config, explorer } from "@/lib/config";
 
@@ -139,6 +140,8 @@ export default function TransparencyPage() {
             ))}
           </Card>
         </section>
+
+        <KeeperHealth />
       </div>
     </>
   );
