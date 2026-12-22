@@ -10,7 +10,9 @@
     "test": "tsx --test \"src/**/*.test.{ts,tsx}\"",
     "e2e": "tsx scripts/e2e.mts",
     "db:import": "DOTENV_CONFIG_PATH=.env.local tsx scripts/import-json.mts",
-    "reconcile": "tsx scripts/reconcile.mts"
+    "reconcile": "tsx scripts/reconcile.mts",
+    "e2e:browser": "playwright test",
+    "e2e:browser:ui": "playwright test --ui"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.7.1",
@@ -34,6 +36,8 @@
     "eslint-config-next": "16.4.2",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@playwright/test": "^1.51.1",
+    "buffer": "^6.0.3"
   }
 }
