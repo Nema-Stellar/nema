@@ -14,7 +14,7 @@ export function Degraded({
   onRetry: () => void;
 }) {
   return (
-    <div role="alert" className="rounded-[4px] border-2 border-dashed border-ink/40 bg-paper p-4">
+    <div role="alert" className="rounded-[4px] border-2 border-dashed border-ink/40 bg-surface p-4">
       <p className="label text-[16px] text-ink">{title}</p>
       <p className="mt-1 text-[14px] text-muted">{message}</p>
       <div className="mt-3">

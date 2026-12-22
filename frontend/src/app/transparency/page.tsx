@@ -53,7 +53,7 @@ export default function TransparencyPage() {
   return (
     <>
       <PageHeader kicker="Everything on-chain, everything verifiable" title="Transparency">
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           What each contract is, who can do what, and how the vault defends your deposit.
         </p>
       </PageHeader>
@@ -62,7 +62,7 @@ export default function TransparencyPage() {
           <div className="flex items-center gap-2">
             <Badge tone="neutral">Testnet demo</Badge>
           </div>
-          <p className="mt-3 text-[16px] leading-relaxed text-ink">
+          <p className="mt-3 text-[16px] leading-relaxed text-on-clown">
             USDT0 exists only on mainnet, so this demo uses a mock USDT0 asset. XOXNO&apos;s testnet deployment is stood
             in for by a mock market implementing the same controller interface, so the production strategy adapter runs
             unchanged. Rates mirror XOXNO&apos;s live mainnet USDT0 rate.
@@ -100,7 +100,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCan.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="text-ocean">•</span>
+                  <span className="text-ocean-deep">•</span>
                   {item}
                 </li>
               ))}
@@ -111,7 +111,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCannot.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="font-bold text-red-500">×</span>
+                  <span className="font-bold text-loss">×</span>
                   {item}
                 </li>
               ))}

@@ -11,7 +11,7 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section id="how" className="grain scroll-mt-4 bg-paper">
+    <section id="how" className="grain scroll-mt-4 bg-surface">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
         <Reveal>
           <SectionHeading eyebrow="How it works" title="Three steps. Then you chill." />
@@ -24,7 +24,7 @@ export function HowItWorks() {
                 <Art />
               </div>
               <div className="flex items-baseline gap-3 p-6">
-                <span className="font-display text-[40px] leading-none text-ocean [text-shadow:2px_2px_0_var(--ink)]">
+                <span className="font-display text-[40px] leading-none text-ocean-deep [text-shadow:2px_2px_0_var(--ink)]">
                   0{i + 1}
                 </span>
                 <div>

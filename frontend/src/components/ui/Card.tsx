@@ -59,9 +59,9 @@ type Tone = "neutral" | "ocean" | "clown" | "good" | "bad";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-2 text-ink",
   ocean: "bg-ocean text-paper",
-  clown: "bg-clown text-ink",
-  good: "bg-emerald-400 text-ink",
-  bad: "bg-red-500 text-paper",
+  clown: "bg-clown text-on-clown",
+  good: "bg-gain-bright text-on-clown",
+  bad: "bg-loss text-on-loss",
 };
 
 export function Badge({
@@ -97,7 +97,7 @@ export function SectionHeading({
 }) {
   return (
     <div className={`max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}>
-      <div className="label text-[15px] text-clown">✦ {eyebrow}</div>
+      <div className={`label text-[15px] ${dark ? "text-clown" : "text-clown-text"}`}>✦ {eyebrow}</div>
       <h2
         className={`mt-3 font-display text-[38px] uppercase leading-[0.95] sm:text-[60px] ${dark ? "text-paper" : "text-ink"}`}
       >

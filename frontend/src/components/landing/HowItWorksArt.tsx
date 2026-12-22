@@ -3,20 +3,21 @@
 import { motion, type Transition, useReducedMotion } from "motion/react";
 import { NemaSquidArt } from "@/components/illustrations/NemaSquid";
 import { CountUp } from "@/components/motion/CountUp";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const GOLD = "#FFD43B";
-const NAVY = "#0B1E4A";
-const PAPER = "#FFF4E0";
-const LEAF = "#2F9E44";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const GOLD = palette.gold;
+const NAVY = palette.navy;
+const PAPER = palette.paper;
+const LEAF = palette.leafDeep;
 
 function Coin({ r = 8 }: { r?: number }) {
   return (
     <g>
       <circle r={r} fill={GOLD} stroke={INK} strokeWidth={2.5} />
-      <circle r={r * 0.55} fill="none" stroke="#F0A81E" strokeWidth={2} />
+      <circle r={r * 0.55} fill="none" stroke={palette.goldShade} strokeWidth={2} />
     </g>
   );
 }
@@ -171,7 +172,7 @@ export function ValueGrowth() {
           </div>
         </div>
       </div>
-      <div className="mt-6 h-3 overflow-hidden rounded-full bg-paper/15">
+      <div className="mt-6 h-3 overflow-hidden rounded-full bg-surface/15">
         <motion.div
           className="h-full rounded-full bg-clown"
           initial={{ width: "4%" }}

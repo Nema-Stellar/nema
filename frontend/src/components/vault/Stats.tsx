@@ -82,7 +82,7 @@ export function Stats({
           label="Your balance"
           value={
             value !== null ? (
-              <span className="text-clown">
+              <span className="text-clown-text">
                 {formatAmount(value, 7, 7)} <span className="text-[16px] text-muted">USDT0</span>
               </span>
             ) : (
@@ -95,7 +95,7 @@ export function Stats({
           label="Earned to date"
           value={
             earned !== null ? (
-              <span className={earned >= 0n ? "text-emerald-600" : "text-red-600"}>
+              <span className={earned >= 0n ? "text-gain" : "text-loss"}>
                 {earned >= 0n ? "+" : ""}
                 {formatAmount(earned, 7)}
                 {earnedPct !== null && (
@@ -127,13 +127,13 @@ export function Stats({
       {realized !== null && unrealized !== null && (realized !== 0n || unrealized !== 0n || earned !== 0n) && (
         <p className="tabular mt-4 text-[13px] text-muted">
           Realized{" "}
-          <span className={realized >= 0n ? "text-emerald-600" : "text-red-600"}>
+          <span className={realized >= 0n ? "text-gain" : "text-loss"}>
             {realized >= 0n ? "+" : ""}
             {formatAmount(realized, 7)}
           </span>
           {" · "}
           Unrealized{" "}
-          <span className={unrealized >= 0n ? "text-emerald-600" : "text-red-600"}>
+          <span className={unrealized >= 0n ? "text-gain" : "text-loss"}>
             {unrealized >= 0n ? "+" : ""}
             {formatAmount(unrealized, 7)}
           </span>

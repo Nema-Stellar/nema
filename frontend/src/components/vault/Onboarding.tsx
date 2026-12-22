@@ -68,16 +68,16 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
 
   return (
     <div className="rounded-[4px] border-2 border-dashed border-ink/40 p-4">
-      <div className="label text-[16px] text-clown-deep">{testnet ? "Testnet setup" : "Set up trustlines"}</div>
+      <div className="label text-[16px] text-clown-text">{testnet ? "Testnet setup" : "Set up trustlines"}</div>
       <ol className="mt-3 space-y-3">
         {availableSteps.map((step, i) => (
           <li key={step.id} className="flex items-center gap-3">
             <span
               className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
                 step.done
-                  ? "bg-emerald-500 text-white"
+                  ? "bg-gain text-on-gain"
                   : step.id === current
-                    ? "bg-ocean text-white"
+                    ? "bg-ocean text-paper"
                     : "bg-line text-muted"
               }`}
             >
@@ -102,7 +102,7 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
           </li>
         ))}
       </ol>
-      {error && <p className="mt-3 text-[13px] text-red-500">{error}</p>}
+      {error && <p className="mt-3 text-[13px] text-loss">{error}</p>}
     </div>
   );
 }

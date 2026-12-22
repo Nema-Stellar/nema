@@ -4,14 +4,15 @@ import { AnimatePresence, motion, type Transition, useReducedMotion } from "moti
 import { useEffect, useState } from "react";
 import { NemaSquidArt } from "@/components/illustrations/NemaSquid";
 import type { TxPhase } from "./hooks";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const GOLD = "#FFD43B";
-const GOLD_SHADE = "#F0A81E";
-const SAND = "#F6E6C8";
-const LEAF = "#6CC24A";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const GOLD = palette.gold;
+const GOLD_SHADE = palette.goldShade;
+const SAND = palette.sand;
+const LEAF = palette.leaf;
 
 /** Where coins fall into, or float out of, the chest. */
 const MOUTH = { x: 214, y: 112 };
@@ -180,9 +181,9 @@ export function VaultScene({
     >
       <defs>
         <linearGradient id="scene-water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a78ff" />
-          <stop offset="0.55" stopColor="#1446d6" />
-          <stop offset="1" stopColor="#0b1e4a" />
+          <stop offset="0" stopColor={palette.sceneSky} />
+          <stop offset="0.55" stopColor={palette.oceanDeep} />
+          <stop offset="1" stopColor={palette.navy} />
         </linearGradient>
         <radialGradient id="scene-glow" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor={GOLD} stopOpacity="0.85" />
@@ -193,7 +194,7 @@ export function VaultScene({
       <rect width="400" height="190" fill="url(#scene-water)" />
 
       {/* Light from the surface */}
-      <g className="scene-rays" fill="#fff">
+      <g className="scene-rays" fill={palette.ray}>
         <polygon points="70,0 110,0 170,190 90,190" opacity="0.07" />
         <polygon points="190,0 215,0 260,190 205,190" opacity="0.06" />
         <polygon points="300,0 330,0 360,190 300,190" opacity="0.05" />
@@ -207,7 +208,7 @@ export function VaultScene({
           cy={160}
           r={b.r}
           fill="none"
-          stroke="#cfe0ff"
+          stroke={palette.foam}
           strokeWidth={1.6}
           style={{
             animationDelay: `${b.delay}s`,
@@ -228,7 +229,7 @@ export function VaultScene({
         stroke={INK}
         strokeWidth={3}
       />
-      <g fill="#e2cfa8">
+      <g fill={palette.sandDeep}>
         <ellipse cx="120" cy="170" rx="6" ry="2.5" />
         <ellipse cx="300" cy="172" rx="8" ry="3" />
         <ellipse cx="250" cy="180" rx="4" ry="2" />

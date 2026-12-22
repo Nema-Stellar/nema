@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NemaSquid } from "@/components/illustrations/NemaSquid";
 import { MobileMenu } from "./MobileMenu";
 import { NavAction } from "./NavAction";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const NAV_LINKS = [
   { href: "/app", label: "The Vault" },
@@ -21,7 +22,7 @@ export function Nav({ network }: { network: string }) {
         </Link>
         <div className="ml-auto hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="label text-[17px] text-ink transition hover:text-paper">
+            <Link key={l.href} href={l.href} className="label text-[17px] text-paper transition hover:text-cream">
               {l.label}
             </Link>
           ))}
@@ -30,6 +31,7 @@ export function Nav({ network }: { network: string }) {
           <span className="rounded border border-paper/50 px-2 py-1 text-xs text-paper">
             {network === "mainnet" ? "Mainnet" : "Testnet"}
           </span>
+          <ThemeToggle />
           <NavAction />
           <MobileMenu links={NAV_LINKS} />
         </div>

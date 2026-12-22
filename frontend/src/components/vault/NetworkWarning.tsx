@@ -16,7 +16,7 @@ export function NetworkWarning() {
   return (
     <div
       role="alert"
-      className="paper-card mb-8 flex flex-col gap-4 !bg-clown p-5 text-ink sm:flex-row sm:items-center sm:p-6"
+      className="paper-card mb-8 flex flex-col gap-4 !bg-clown p-5 text-on-clown sm:flex-row sm:items-center sm:p-6"
     >
       <div className="min-w-0 flex-1">
         <div className="font-display text-[22px] uppercase leading-tight sm:text-[26px]">

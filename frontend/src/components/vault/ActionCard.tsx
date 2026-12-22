@@ -167,7 +167,7 @@ export function ActionCard({
         <div className="mt-5 space-y-4">
           {needsSetup && !wrongNetwork && <Onboarding status={status} onChange={onSettled} />}
 
-          <div className="rounded-[4px] border-2 border-ink bg-paper p-4 focus-within:border-ocean">
+          <div className="rounded-[4px] border-2 border-ink bg-surface p-4 focus-within:border-ocean">
             <div className="flex items-center justify-between text-[13px] text-muted">
               <span>{mode === "deposit" ? "You deposit" : "You return"}</span>
               <span className="tabular">Balance {formatAmount(balance, 4)}</span>
@@ -198,7 +198,7 @@ export function ActionCard({
                   disabled={balance <= 0n}
                   onClick={() => setInput(toInput(value))}
                   className={`label h-9 rounded-[3px] border-2 border-ink text-[15px] transition disabled:opacity-40 ${
-                    active ? "bg-navy text-paper" : "bg-paper hover:bg-surface-2"
+                    active ? "bg-navy text-paper" : "bg-surface hover:bg-surface-2"
                   }`}
                 >
                   {pct === 100 ? "Max" : `${pct}%`}
@@ -229,7 +229,7 @@ export function ActionCard({
           </TentacleGrip>
 
           {tx.phase === "done" && tx.hash && (
-            <p className="text-center text-[13px] text-emerald-600 dark:text-emerald-400">
+            <p className="text-center text-[13px] text-gain">
               Done.{" "}
               <a href={explorer.tx(tx.hash)} target="_blank" rel="noreferrer" className="underline">
                 View transaction
@@ -237,7 +237,7 @@ export function ActionCard({
             </p>
           )}
           {tx.error && (
-            <p role="alert" className="text-center text-[13px] text-red-500">
+            <p role="alert" className="text-center text-[13px] text-loss">
               {tx.error}
             </p>
           )}

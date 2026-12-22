@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const SUCKER = "#FFD9B8";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const SUCKER = palette.sucker;
 
 /**
  * One arm wrapping over the top edge of a button, in real pixels (no

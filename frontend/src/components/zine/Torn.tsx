@@ -43,8 +43,8 @@ export function Tape({ children, className = "", seed = 7, tilt = -1.5 }: { chil
 }
 
 const stickerTones = {
-  paper: "bg-paper text-ink",
-  orange: "bg-clown text-ink",
+  paper: "bg-surface text-ink",
+  orange: "bg-clown text-on-clown",
   navy: "bg-navy text-paper",
   blue: "bg-ocean text-paper",
 } as const;
