@@ -51,9 +51,9 @@ export function IdleStats() {
               className="drop-shadow-[6px_6px_0_var(--tape)]"
               style={{ transform: `rotate(${note.tilt}deg)` }}
             >
-              <div className="bg-paper px-5 pb-6 pt-5 text-ink sm:px-7" style={{ clipPath: tornClip(30 + i, 5, 20) }}>
+              <div className="bg-surface px-5 pb-6 pt-5 text-ink sm:px-7" style={{ clipPath: tornClip(30 + i, 5, 20) }}>
                 <div
-                  className={`tabular font-display text-[34px] leading-none sm:text-[52px] ${note.accent ? "text-clown" : ""}`}
+                  className={`tabular font-display text-[34px] leading-none sm:text-[52px] ${note.accent ? "text-clown-text" : ""}`}
                 >
                   {note.value ?? <Skeleton className="h-10 w-24" />}
                 </div>
@@ -64,7 +64,7 @@ export function IdleStats() {
         </Stagger>
 
         <p className="label mt-10 flex items-center gap-2 text-[16px] text-paper/60">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-gain-bright" />
           Live from Stellar mainnet via StellarExpert
         </p>
       </div>

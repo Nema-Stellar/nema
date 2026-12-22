@@ -12,7 +12,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? "Close menu" : "Open menu"}
-        className="grid h-10 w-10 place-items-center rounded-[4px] border-2 border-ink bg-paper text-ink"
+        className="grid h-10 w-10 place-items-center rounded-[4px] border-2 border-ink bg-surface text-ink"
       >
         <svg
           viewBox="0 0 24 24"
@@ -32,7 +32,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="label block py-3 text-[26px] text-ink hover:text-paper"
+              className="label block py-3 text-[26px] text-paper hover:text-cream"
             >
               {l.label}
             </Link>

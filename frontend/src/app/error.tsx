@@ -20,7 +20,7 @@ export default function ErrorPage({
   return (
     <>
       <PageHeader kicker="Something broke" title="Could not load">
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           This page hit an unexpected error. Your funds are not affected; nothing is signed from this screen.
         </p>
       </PageHeader>

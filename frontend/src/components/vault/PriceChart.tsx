@@ -7,6 +7,7 @@ import { DegradedCard } from "@/components/ui/Degraded";
 import { type PositionSummary, type Snapshot, useApi } from "@/lib/api";
 import { apiFailureMessage } from "@/lib/apiMessage";
 import { formatAmount } from "@/lib/format";
+import { palette } from "@/design/palette";
 
 const RANGES = ["24h", "7d", "all"] as const;
 type Range = (typeof RANGES)[number];
@@ -23,7 +24,7 @@ interface Point {
   event?: { kind: "deposit" | "withdraw"; assets: number };
 }
 
-const EVENT_COLOR = { deposit: "#10b981", withdraw: "var(--ocean)" } as const;
+const EVENT_COLOR = { deposit: palette.chartDeposit, withdraw: "var(--ocean-deep)" } as const;
 
 const timeLabel = (t: number, withTime: boolean) =>
   new Date(t).toLocaleString(
@@ -181,7 +182,7 @@ export function PriceChart({
             <Caps>{view === "you" ? "Your value" : "nUSDT0 share price"}</Caps>
           </h3>
           <p
-            className={`tabular mt-0.5 text-[14px] font-semibold ${view === "you" ? "text-emerald-600" : "text-ink/70"}`}
+            className={`tabular mt-0.5 text-[14px] font-semibold ${view === "you" ? "text-gain" : "text-ink/70"}`}
           >
             {headline}
           </p>
@@ -227,8 +228,8 @@ export function PriceChart({
               >
                 <defs>
                   <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor={view === "you" ? "#10b981" : "var(--ocean)"} stopOpacity="0.25" />
-                    <stop offset="1" stopColor={view === "you" ? "#10b981" : "var(--ocean)"} stopOpacity="0" />
+                    <stop offset="0" stopColor={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"} stopOpacity="0.25" />
+                    <stop offset="1" stopColor={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"} stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {[0, 0.5, 1].map((f) => (
@@ -258,7 +259,7 @@ export function PriceChart({
                 <path
                   d={geo.line}
                   fill="none"
-                  stroke={view === "you" ? "#10b981" : "var(--ocean)"}
+                  stroke={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"}
                   strokeWidth={2.5}
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
@@ -294,7 +295,7 @@ export function PriceChart({
               {hovered && (
                 <>
                   <span
-                    className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-paper"
+                    className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-surface"
                     style={{ left: `${(geo.sx(hovered.t) / W) * 100}%`, top: `${(geo.sy(hovered.v) / H) * 100}%` }}
                   />
                   <div
@@ -306,7 +307,7 @@ export function PriceChart({
                   >
                     <div className="text-paper/60">{timeLabel(hovered.t, true)}</div>
                     {hovered.event && (
-                      <div style={{ color: hovered.event.kind === "deposit" ? "#6ee7b7" : "#9db8ff" }}>
+                      <div style={{ color: hovered.event.kind === "deposit" ? palette.chartDepositSoft : palette.chartWithdrawSoft }}>
                         {hovered.event.kind === "deposit" ? "Deposited" : "Withdrew"} {hovered.event.assets.toFixed(2)}{" "}
                         USDT0
                       </div>

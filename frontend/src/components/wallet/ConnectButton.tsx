@@ -50,7 +50,7 @@ export function ConnectButton({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
-        <span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-emerald-400" />
+        <span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-gain-bright" />
         <span className="tabular">{shortAddress(address)}</span>
       </Button>
       {open && (
@@ -65,7 +65,7 @@ export function ConnectButton({
             Copy address
           </button>
           <button
-            className="label w-full rounded px-3 py-2 text-left text-[16px] text-red-600 hover:bg-surface-2"
+            className="label w-full rounded px-3 py-2 text-left text-[16px] text-loss hover:bg-surface-2"
             onClick={() => {
               disconnect();
               setOpen(false);

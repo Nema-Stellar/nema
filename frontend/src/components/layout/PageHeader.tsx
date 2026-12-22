@@ -7,7 +7,7 @@ export function PageHeader({ kicker, title, children }: { kicker: string; title:
   return (
     <section className="grain bg-ocean">
       <div className="mx-auto max-w-7xl px-5 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-6">
-        <p className="font-display text-[18px] uppercase text-ink sm:text-[22px]">
+        <p className="font-display text-[18px] uppercase text-paper sm:text-[22px]">
           <Caps>{kicker}</Caps>
         </p>
         <h1 className="mt-3">

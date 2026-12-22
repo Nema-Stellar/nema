@@ -8,6 +8,7 @@ import type { Reconciliation } from "@/lib/transparency/reconcile";
 import { config } from "@/lib/config";
 import { useApi } from "@/lib/api";
 import { formatInt } from "@/lib/format";
+import { palette } from "@/design/palette";
 
 interface HistoryResponse {
   from: string;
@@ -217,16 +218,16 @@ export function History() {
       ) : (
         <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Chart title="Total value locked" unit="USDT0" dates={dates} kind="line" series={[{ label: "TVL", color: "var(--ocean)", values: days.map((d) => toUsdt(d.tvl)) }]} />
-            <Chart title="Depositors" unit="wallets" dates={dates} kind="line" format={formatInt} series={[{ label: "Depositors", color: "#10b981", values: days.map((d) => d.depositors) }]} />
+            <Chart title="Total value locked" unit="USDT0" dates={dates} kind="line" series={[{ label: "TVL", color: "var(--ocean-deep)", values: days.map((d) => toUsdt(d.tvl)) }]} />
+            <Chart title="Depositors" unit="wallets" dates={dates} kind="line" format={formatInt} series={[{ label: "Depositors", color: palette.chartDeposit, values: days.map((d) => d.depositors) }]} />
             <Chart
               title="Net flows"
               unit="USDT0"
               dates={dates}
               kind="bars"
               series={[
-                { label: "Deposits", color: "#10b981", values: days.map((d) => toUsdt(d.deposits)) },
-                { label: "Withdrawals", color: "var(--ocean)", values: days.map((d) => toUsdt(d.withdrawals)) },
+                { label: "Deposits", color: palette.chartDeposit, values: days.map((d) => toUsdt(d.deposits)) },
+                { label: "Withdrawals", color: "var(--ocean-deep)", values: days.map((d) => toUsdt(d.withdrawals)) },
               ]}
             />
             <Chart
@@ -235,8 +236,8 @@ export function History() {
               dates={dates}
               kind="bars"
               series={[
-                { label: "Accrued", color: "#10b981", values: days.map((d) => toUsdt(d.feesAccrued)) },
-                { label: "Claimed", color: "var(--ocean)", values: days.map((d) => toUsdt(d.feesClaimed)) },
+                { label: "Accrued", color: palette.chartDeposit, values: days.map((d) => toUsdt(d.feesAccrued)) },
+                { label: "Claimed", color: "var(--ocean-deep)", values: days.map((d) => toUsdt(d.feesClaimed)) },
               ]}
             />
           </div>

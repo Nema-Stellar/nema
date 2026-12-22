@@ -1,10 +1,11 @@
 import { useId } from "react";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const LID = "#FF8B33";
-const WHITE = "#FFFDF7";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const LID = palette.lid;
+const WHITE = palette.white;
 
 const BODY = "M70 168 C70 112 128 76 196 74 C262 72 312 110 314 160 C316 210 268 246 200 248 C130 250 70 222 70 168 Z";
 const TAIL = "M298 160 C322 120 360 92 394 98 C384 132 382 186 396 222 C362 228 322 200 298 160 Z";
@@ -27,18 +28,18 @@ export function Umbrella() {
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
       <path d="M244 176 C238 110 226 30 212 -44" fill="none" stroke={INK} strokeWidth={14} />
-      <path d="M244 176 C238 110 226 30 212 -44" fill="none" stroke="#3B8F2E" strokeWidth={6} />
+      <path d="M244 176 C238 110 226 30 212 -44" fill="none" stroke={palette.leafStem} strokeWidth={6} />
       <path
         d="M70 -52 C78 -100 190 -120 270 -104 C320 -94 344 -74 338 -56 C332 -38 290 -30 220 -32 L206 -58 L194 -30 C130 -28 64 -34 70 -52 Z"
-        fill="#6CC24A"
+        fill={palette.leaf}
         stroke={INK}
         strokeWidth={7}
       />
       <path
         d="M78 -44 C130 -36 262 -36 332 -50 C324 -38 288 -31 220 -32 L206 -58 L194 -30 C132 -28 80 -32 78 -44 Z"
-        fill="#4FA236"
+        fill={palette.leafMid}
       />
-      <g fill="none" stroke="#3E8E2E" strokeWidth={3}>
+      <g fill="none" stroke={palette.leafStem} strokeWidth={3}>
         <path d="M206 -60 L104 -84" />
         <path d="M206 -60 L160 -104" />
         <path d="M206 -60 L240 -106" />
@@ -116,7 +117,7 @@ export function NemaFishArt({ umbrella = false }: { umbrella?: boolean }) {
       <path d="M99 146 Q124 140 150 147" fill="none" stroke={INK} strokeWidth={6} strokeLinecap="round" />
       <circle cx={124} cy={148} r={24} fill="none" stroke={INK} strokeWidth={6} />
       <path d="M74 184 Q88 194 103 186" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" />
-      <ellipse cx={108} cy={198} rx={9} ry={5} fill="#FF4D4D" opacity={0.3} />
+      <ellipse cx={108} cy={198} rx={9} ry={5} fill={palette.red} opacity={0.3} />
 
       {umbrella && <Umbrella />}
 

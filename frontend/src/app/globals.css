@@ -5,8 +5,10 @@
  * Flat ocean-blue fields, navy ink, clownfish-orange accents and cream paper,
  * with grain, torn tape and sticker buttons.
  */
-:root {
-  --ocean: #2160ff;
+:root,
+[data-theme="light"] {
+  /* PLAN.md §4 palette, plus the shipped zine surfaces. */
+  --ocean: #1e5bff;
   --ocean-deep: #1446d6;
   --navy: #0b1e4a;
   --tape: #081634;
@@ -16,13 +18,103 @@
   --cream: #fff4e0;
   --ink: #0b1e4a;
   --leaf: #6cc24a;
+  --ground: #f5f7fb;
 
   --bg: #fff4e0;
   --surface: #fffaf0;
   --surface-2: #f6e6c8;
   --text: #0b1e4a;
-  --muted: #4b5a7c;
+  --muted: #3d4c6b;
   --line: rgb(11 30 74 / 0.16);
+
+  --gain: #0b6b3a;
+  --gain-soft: #d8f5e4;
+  --loss: #b42318;
+  --loss-soft: #fde8e6;
+  --on-accent: #fff4e0;
+  --on-gain: #fff4e0;
+  --on-loss: #fff4e0;
+  --on-clown: #0b1e4a;
+  --clown-text: #9a3412;
+  --chart-deposit: #0b6b3a;
+  --chart-deposit-soft: #8fd4ad;
+  --chart-withdraw-soft: #9db8ff;
+  --mascot-ink: #0b0f1a;
+  --mascot-white: #fffdf7;
+  --mascot-highlight: #ffb27a;
+  --mascot-blush: #ff4f6d;
+  --mascot-lid: #ff8b33;
+  --gold: #ffd43b;
+  --gold-shade: #f0a81e;
+  --leaf-deep: #2f9e44;
+  --leaf-stem: #3b8f2e;
+  --leaf-mid: #4fa236;
+  --coral: #ff6b8a;
+  --fish-blue: #4c8dff;
+  --scene-sky: #3a78ff;
+  --scene-foam: #cfe0ff;
+  --scene-ray: #ffffff;
+  --sand-deep: #e2cfa8;
+  --sucker: #ffd9b8;
+  --og-muted: #b9c6ea;
+  --shadow: rgb(8 22 52 / 0.55);
+  --gain-bright: #3ddc84;
+  --loss-bright: #ff5a5f;
+}
+
+[data-theme="dark"] {
+  --ocean: #1e5bff;
+  --ocean-deep: #9db8ff;
+  --navy: #0b1e4a;
+  --tape: #081634;
+  --clown: #ff9a4d;
+  --clown-deep: #ffb27a;
+  --paper: #fff4e0;
+  --cream: #fff4e0;
+  --ink: #fff4e0;
+  --leaf: #8fde72;
+  --ground: #0b1e4a;
+
+  --bg: #0b1e4a;
+  --surface: #132a5c;
+  --surface-2: #1b376e;
+  --text: #fff4e0;
+  --muted: #d5def2;
+  --line: rgb(255 244 224 / 0.22);
+
+  --gain: #8fefb0;
+  --gain-soft: #163d2c;
+  --loss: #ffb4ae;
+  --loss-soft: #4a1d1d;
+  --on-accent: #fff4e0;
+  --on-gain: #0b1e4a;
+  --on-loss: #0b1e4a;
+  --on-clown: #0b1e4a;
+  --clown-text: #ffb27a;
+  --chart-deposit: #8fefb0;
+  --chart-deposit-soft: #8fefb0;
+  --chart-withdraw-soft: #d5def2;
+  --mascot-ink: #0b0f1a;
+  --mascot-white: #fffdf7;
+  --mascot-highlight: #ffb27a;
+  --mascot-blush: #ff4f6d;
+  --mascot-lid: #ff8b33;
+  --gold: #ffd43b;
+  --gold-shade: #f0a81e;
+  --leaf-deep: #8fde72;
+  --leaf-stem: #8fde72;
+  --leaf-mid: #8fde72;
+  --coral: #ff6b8a;
+  --fish-blue: #9db8ff;
+  --scene-sky: #3a78ff;
+  --scene-foam: #cfe0ff;
+  --scene-ray: #ffffff;
+  --sand-deep: #e2cfa8;
+  --sucker: #ffd9b8;
+  --og-muted: #b9c6ea;
+  --shadow: rgb(0 0 0 / 0.55);
+  --gain-bright: #8fefb0;
+  --loss-bright: #ffb4ae;
 }
 
 @theme inline {
@@ -42,6 +134,17 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-on-accent: var(--on-accent);
+  --color-on-gain: var(--on-gain);
+  --color-on-loss: var(--on-loss);
+  --color-on-clown: var(--on-clown);
+  --color-clown-text: var(--clown-text);
+  --color-gain-bright: var(--gain-bright);
+  --color-loss-bright: var(--loss-bright);
 
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: var(--font-comic), "Arial Black", sans-serif;
@@ -55,6 +158,9 @@ html {
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
   scroll-behavior: smooth;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -71,7 +177,7 @@ body {
 
 ::selection {
   background: var(--clown);
-  color: var(--ink);
+  color: var(--on-clown);
 }
 
 /* Condensed all-caps labels, nav and subheads. */
@@ -107,18 +213,18 @@ body {
 /* Torn sticker buttons: crooked at rest, straighten on hover. */
 .sticker {
   transform: rotate(var(--tilt, -2deg));
-  filter: drop-shadow(3px 4px 0 rgb(8 22 52 / 0.55));
+  filter: drop-shadow(3px 4px 0 var(--shadow));
   transition:
     transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
     filter 0.18s;
 }
 .sticker:hover {
   transform: rotate(0deg) translateY(-2px);
-  filter: drop-shadow(4px 6px 0 rgb(8 22 52 / 0.55));
+  filter: drop-shadow(4px 6px 0 var(--shadow));
 }
 .sticker:active {
   transform: rotate(0deg) translateY(1px);
-  filter: drop-shadow(1px 2px 0 rgb(8 22 52 / 0.55));
+  filter: drop-shadow(1px 2px 0 var(--shadow));
 }
 .sticker:focus-visible {
   outline: none;
@@ -269,7 +375,7 @@ body {
 /* The arms are the hover effect; the sticker itself stays still. */
 .tentacle-grip .sticker:hover {
   transform: rotate(var(--tilt, -2deg));
-  filter: drop-shadow(3px 4px 0 rgb(8 22 52 / 0.55));
+  filter: drop-shadow(3px 4px 0 var(--shadow));
 }
 
 /* Vault card scene (VaultScene): bubbles, seaweed, light, a bobbing squid, the chest lid. */
