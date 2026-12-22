@@ -3,14 +3,16 @@
  * Holds no privileges; anyone could run it. Each action is its own
  * transaction to stay inside Soroban resource limits.
  */
-import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
+import { KeypairSigner } from "@stellar/stellar-sdk/contract";
+import { oracleClient } from "../contracts/clients";
 import { keepAlive, minLedgersLeft } from "./keepalive";
 import { alertIfFailures, alertIfTtlNearExpiry, recordStepFailure, recordStepSuccess } from "./keeper-alerts";
 import type { KeeperStep } from "./keeper-health";
 import { logger } from "./log";
 import { watchRisk } from "./risk";
 import { allowsMockControls, getConfig } from "./runtime";
-import { invoke, read } from "./soroban";
+import { sendVault } from "./soroban";
 import { kv } from "./store";
 import { vaultState } from "./vault";
 
@@ -22,7 +24,7 @@ const DRIFT_BPS = 50n;
 const HARVEST_EVERY_MS = 60 * 60_000;
 const ORACLE_REFRESH_AFTER_S = 6 * 60 * 60;
 
-const oracleAsset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("USDT0")]);
+const USDT0_ASSET = { tag: "Other" as const, values: ["USDT0"] as [string] };
 
 /** "Last ran" lives in the store so Node memory and Vercel kv share one keeper. */
 async function due(step: string, everyMs: number) {
@@ -39,15 +41,18 @@ export function keeperKey(): Keypair | undefined {
 async function refreshMockOracle(signer: Keypair) {
   const { deployment } = getConfig();
   if (!allowsMockControls(deployment)) return;
-  const last = await read<{ timestamp: bigint } | undefined>(deployment.contracts.oracle, "lastprice", [oracleAsset]);
+  const oracle = oracleClient({
+    publicKey: signer.publicKey(),
+    signTransaction: new KeypairSigner(signer, deployment.networkPassphrase),
+  });
+  const last = (await oracle.lastprice({ asset: USDT0_ASSET })).result;
   const age = last ? Date.now() / 1000 - Number(last.timestamp) : Infinity;
   if (age < ORACLE_REFRESH_AFTER_S) return;
-  await invoke(signer, deployment.contracts.oracle, "set_price", [oracleAsset, nativeToScVal(100_000_000n, { type: "i128" })]);
+  await (await oracle.set_price({ asset: USDT0_ASSET, price: 100_000_000n })).signAndSend({ force: true });
   log.info("mock oracle refreshed at $1.00");
 }
 
 async function rebalanceIfDrifted(signer: Keypair) {
-  const { contracts } = getConfig().deployment;
   const state = await vaultState({ fresh: true });
   const defensive = state.paused || state.guardStatus === "Depegged" || state.guardStatus === "Stale";
   const threshold = (state.totalAssets * DRIFT_BPS) / BPS;
@@ -61,9 +66,7 @@ async function rebalanceIfDrifted(signer: Keypair) {
     // Defensive unwinds always run, however small.
     if (movable <= 0n || (movable < minMove && !(defensive && s.balance > 0n))) continue;
 
-    const { result } = await invoke(signer, contracts.vault, "rebalance", [
-      nativeToScVal(s.address, { type: "address" }),
-    ]);
+    const { result } = await sendVault(signer, (client) => client.rebalance({ strategy: s.address }));
     log.info(`rebalanced ${s.name}: ${result} stroops`);
   }
 }
@@ -104,7 +107,6 @@ export async function runKeeper() {
     log.warn("KEEPER_SECRET not set; skipping");
     return;
   }
-  const { contracts } = getConfig().deployment;
   const steps: [KeeperStep, () => Promise<void | "skipped">][] = [
     // First, so nothing after it (nor any user) pays a large rent gap.
     ["keepalive", async () => void (await keepAlive(signer))],
@@ -115,7 +117,7 @@ export async function runKeeper() {
       "harvest",
       async () => {
         if (!(await due("harvest", HARVEST_EVERY_MS))) return "skipped";
-        const { result } = await invoke(signer, contracts.vault, "harvest");
+        const { result } = await sendVault(signer, (client) => client.harvest());
         await kv.set("keeper:harvest", { at: Date.now() });
         log.info(`harvested, fee shares minted: ${result}`);
       },

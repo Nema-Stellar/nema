@@ -1,5 +1,6 @@
 import "./test/env";
 import "./test/install-mocks";
+import "./test/boot";
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { beforeEach, describe, it } from "node:test";
@@ -24,6 +25,7 @@ mock.module("./keepalive.ts", {
       order.push("keepalive");
       return 0;
     },
+    minLedgersLeft: async () => 20_000,
   },
 });
 mock.module("./risk.ts", {

@@ -13,12 +13,15 @@
     "db:import": "DOTENV_CONFIG_PATH=.env.local tsx scripts/import-json.mts",
     "reconcile": "tsx scripts/reconcile.mts",
     "e2e:browser": "playwright test",
-    "e2e:browser:ui": "playwright test --ui"
+    "e2e:browser:ui": "playwright test --ui",
+    "bindings:generate": "cd .. && ./scripts/generate-bindings.sh",
+    "bindings:check": "cd .. && ./scripts/check-bindings.sh"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.7.1",
     "@stellar/stellar-sdk": "^17.3.0",
     "@supabase/supabase-js": "^2.118.0",
+    "buffer": "^6.0.3",
     "hono": "^4.13.14",
     "motion": "^14.6.0",
     "next": "16.4.2",
@@ -38,7 +41,6 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "@playwright/test": "^1.51.1",
-    "buffer": "^6.0.3"
+    "@playwright/test": "^1.51.1"
   }
 }
