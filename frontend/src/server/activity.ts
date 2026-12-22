@@ -1,4 +1,4 @@
-/** Indexes vault contract events (deposits, withdrawals, rebalances, harvests, fee claims) into Supabase. */
+/** Indexes vault contract events (deposits, withdrawals, rebalances, harvests, fee claims). */
 import { type rpc, scValToNative } from "@stellar/stellar-sdk";
 import {
   UNIT,
@@ -8,33 +8,22 @@ import {
   type CostBasisEvent,
   type ValuePoint,
 } from "./costBasis";
-import { db, kv, must, VAULT } from "./db";
+import { logger } from "./log";
+import { getConfig } from "./runtime";
 import { history as sharePriceHistory } from "./snapshots";
-import { server } from "./soroban";
+import { getRpc } from "./soroban";
+import { getStore, kv, type VaultEvent } from "./store";
 import { position, vaultState } from "./vault";
 
-export interface VaultEvent {
-  id: string;
-  kind: "deposit" | "withdraw" | "rebalance" | "harvest" | "fees_claimed";
-  account?: string;
-  data: Record<string, string>;
-  txHash: string;
-  at: string;
-}
-
-interface Row {
-  id: string;
-  kind: VaultEvent["kind"];
-  account: string | null;
-  data: Record<string, string>;
-  tx_hash: string;
-  at: string;
-}
+export type { VaultEvent };
 
 const KINDS = new Set<VaultEvent["kind"]>(["deposit", "withdraw", "rebalance", "harvest", "fees_claimed"]);
 const LOOKBACK_LEDGERS = 100_000; // ~5.8 days, about what testnet RPC retains
 const PAGE_SIZE = 200;
 const MAX_PAGES = 30;
+const POLL_MS = 15_000;
+const FRESH_MS = 15_000;
+const log = logger("activity");
 
 function stringify(value: unknown): Record<string, string> {
   if (value === null || typeof value !== "object") return { value: String(value) };
@@ -45,7 +34,9 @@ function stringify(value: unknown): Record<string, string> {
 const cursorLedger = (cursor: string) => Number(BigInt(cursor.split("-")[0] ?? "0") >> 32n);
 
 async function fetchPage(cursor: string | undefined) {
-  const filters = [{ type: "contract" as const, contractIds: [VAULT] }];
+  const vault = getConfig().deployment.contracts.vault;
+  const filters = [{ type: "contract" as const, contractIds: [vault] }];
+  const server = getRpc();
   if (cursor) return server.getEvents({ filters, cursor, limit: PAGE_SIZE });
 
   const [latest, health] = await Promise.all([server.getLatestLedger(), server.getHealth()]);
@@ -53,18 +44,17 @@ async function fetchPage(cursor: string | undefined) {
   return server.getEvents({ filters, startLedger, limit: PAGE_SIZE });
 }
 
-function toRows(events: rpc.Api.EventResponse[]) {
+function toEvents(events: rpc.Api.EventResponse[]): VaultEvent[] {
   return events.flatMap((ev) => {
     const [head, second] = ev.topic.map((t) => scValToNative(t));
     if (!KINDS.has(head)) return [];
     return [
       {
         id: ev.id,
-        vault: VAULT,
         kind: head,
-        account: typeof second === "string" ? second : null,
+        account: typeof second === "string" ? second : undefined,
         data: stringify(scValToNative(ev.value)),
-        tx_hash: ev.txHash,
+        txHash: ev.txHash,
         at: ev.ledgerClosedAt,
       },
     ];
@@ -73,12 +63,12 @@ function toRows(events: rpc.Api.EventResponse[]) {
 
 /** Pulls new events since the stored cursor. Idempotent: rows upsert by event id. */
 export async function indexEvents() {
-  let cursor = (await kv.get<{ cursor?: string }>("activity"))?.cursor;
+  const store = getStore().events;
+  let cursor = await store.getCursor();
   try {
     for (let page = 0; page < MAX_PAGES; page++) {
       const res = await fetchPage(cursor);
-      const rows = toRows(res.events);
-      if (rows.length) must(await db().from("vault_events").upsert(rows, { ignoreDuplicates: true }));
+      await store.upsert(toEvents(res.events));
       cursor = res.cursor;
       if (res.events.length < PAGE_SIZE && cursorLedger(res.cursor) >= res.latestLedger) break;
     }
@@ -87,11 +77,10 @@ export async function indexEvents() {
     if (String(err).includes("cursor")) cursor = undefined;
     else throw err;
   } finally {
-    await kv.set("activity", { cursor });
+    await store.setCursor(cursor);
   }
 }
 
-const FRESH_MS = 15_000;
 let lastIndexed = 0;
 let indexing: Promise<void> | undefined;
 
@@ -106,26 +95,8 @@ export async function indexIfStale() {
   return indexing;
 }
 
-const toEvent = (r: Row): VaultEvent => ({
-  id: r.id,
-  kind: r.kind,
-  account: r.account ?? undefined,
-  data: r.data,
-  txHash: r.tx_hash,
-  at: r.at,
-});
-
 export async function recentActivity(limit: number, kinds: VaultEvent["kind"][], account?: string) {
-  let query = db()
-    .from("vault_events")
-    .select("id, kind, account, data, tx_hash, at")
-    .eq("vault", VAULT)
-    .in("kind", kinds)
-    .order("at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit);
-  if (account) query = query.eq("account", account);
-  return (must(await query) as Row[]).map(toEvent);
+  return getStore().events.recent(limit, kinds, account);
 }
 
 export interface PositionSummary {
@@ -197,18 +168,7 @@ async function detectIncompleteHistory(indexedShares: bigint, account: string): 
 
 /** A wallet's lifetime totals with the vault, from its indexed events. */
 export async function positionSummary(account: string): Promise<PositionSummary> {
-  const rows = must(
-    await db()
-      .from("vault_events")
-      .select("id, kind, account, data, tx_hash, at")
-      .eq("vault", VAULT)
-      .eq("account", account)
-      .in("kind", ["deposit", "withdraw"])
-      .order("at", { ascending: true })
-      .order("id", { ascending: true })
-      .limit(1000),
-  ) as Row[];
-  const events = rows.map(toEvent);
+  const events = await getStore().events.forAccount(account, ["deposit", "withdraw"], 1000);
   const costEvents = toCostEvents(events);
 
   const [state, snaps] = await Promise.all([
@@ -240,6 +200,23 @@ export async function positionSummary(account: string): Promise<PositionSummary>
     valueSeries: serializePoints(series),
     events,
   };
+}
+
+export function startActivity() {
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await indexEvents();
+    } catch (err) {
+      log.warn("poll failed", String(err));
+    } finally {
+      running = false;
+    }
+  };
+  tick();
+  return setInterval(tick, POLL_MS);
 }
 
 /** CSV of one wallet's deposit/withdraw events (address already validated by the route). */

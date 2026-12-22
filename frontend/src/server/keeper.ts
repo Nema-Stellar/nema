@@ -1,22 +1,20 @@
-import { allowsMockControls } from "@/config/network.mts";
 /**
  * Keeper: calls the vault's permissionless maintenance entry points.
  * Holds no privileges; anyone could run it. Each action is its own
  * transaction to stay inside Soroban resource limits.
  */
 import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { config } from "./config";
-import { kv } from "./db";
 import { keepAlive, minLedgersLeft } from "./keepalive";
 import { alertIfFailures, alertIfTtlNearExpiry, recordStepFailure, recordStepSuccess } from "./keeper-alerts";
 import type { KeeperStep } from "./keeper-health";
-import { watchRisk } from "./risk";
 import { logger } from "./log";
+import { watchRisk } from "./risk";
+import { allowsMockControls, getConfig } from "./runtime";
 import { invoke, read } from "./soroban";
+import { kv } from "./store";
 import { vaultState } from "./vault";
 
 const log = logger("keeper");
-const { contracts } = config.deployment;
 const BPS = 10_000n;
 const ONE_TOKEN = 10_000_000n;
 /** Skip rebalances smaller than 0.5% of TVL (and below one token). */
@@ -26,27 +24,30 @@ const ORACLE_REFRESH_AFTER_S = 6 * 60 * 60;
 
 const oracleAsset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol("USDT0")]);
 
-/** Serverless instances share no memory, so "last ran" lives in Supabase. */
+/** "Last ran" lives in the store so Node memory and Vercel kv share one keeper. */
 async function due(step: string, everyMs: number) {
   const last = await kv.get<{ at: number }>(`keeper:${step}`);
   return !last || Date.now() - last.at >= everyMs;
 }
 
 export function keeperKey(): Keypair | undefined {
-  return config.KEEPER_SECRET ? Keypair.fromSecret(config.KEEPER_SECRET) : undefined;
+  const secret = getConfig().KEEPER_SECRET;
+  return secret ? Keypair.fromSecret(secret) : undefined;
 }
 
 /** Testnet only: keeps the mock SEP-40 price fresh so the guard stays healthy. */
 async function refreshMockOracle(signer: Keypair) {
-  if (!allowsMockControls(config.deployment)) return;
-  const last = await read<{ timestamp: bigint } | undefined>(contracts.oracle, "lastprice", [oracleAsset]);
+  const { deployment } = getConfig();
+  if (!allowsMockControls(deployment)) return;
+  const last = await read<{ timestamp: bigint } | undefined>(deployment.contracts.oracle, "lastprice", [oracleAsset]);
   const age = last ? Date.now() / 1000 - Number(last.timestamp) : Infinity;
   if (age < ORACLE_REFRESH_AFTER_S) return;
-  await invoke(signer, contracts.oracle, "set_price", [oracleAsset, nativeToScVal(100_000_000n, { type: "i128" })]);
+  await invoke(signer, deployment.contracts.oracle, "set_price", [oracleAsset, nativeToScVal(100_000_000n, { type: "i128" })]);
   log.info("mock oracle refreshed at $1.00");
 }
 
 async function rebalanceIfDrifted(signer: Keypair) {
+  const { contracts } = getConfig().deployment;
   const state = await vaultState({ fresh: true });
   const defensive = state.paused || state.guardStatus === "Depegged" || state.guardStatus === "Stale";
   const threshold = (state.totalAssets * DRIFT_BPS) / BPS;
@@ -103,6 +104,7 @@ export async function runKeeper() {
     log.warn("KEEPER_SECRET not set; skipping");
     return;
   }
+  const { contracts } = getConfig().deployment;
   const steps: [KeeperStep, () => Promise<void | "skipped">][] = [
     // First, so nothing after it (nor any user) pays a large rent gap.
     ["keepalive", async () => void (await keepAlive(signer))],
@@ -133,6 +135,17 @@ export async function runKeeper() {
   } catch (err) {
     log.warn("ttl check failed", String(err));
   }
+}
+
+export function startKeeper(intervalSeconds: number) {
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    await runKeeper().finally(() => (running = false));
+  };
+  tick();
+  return setInterval(tick, intervalSeconds * 1000);
 }
 
 const min = (a: bigint, b: bigint) => (a < b ? a : b);

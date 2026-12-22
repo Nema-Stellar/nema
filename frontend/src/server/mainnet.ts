@@ -3,7 +3,7 @@
  * Stellar, and what its yield sources pay today.
  */
 import { z } from "zod";
-import { config, mainnet } from "./config";
+import { getConfig, mainnet } from "./runtime";
 import { cached } from "./cache";
 
 const TEN_MINUTES = 10 * 60_000;
@@ -110,7 +110,7 @@ export const yieldSources = cached(TEN_MINUTES, async (): Promise<YieldSource[]>
           { label: "Swap fees", apy: pool.apy * 100 },
           { label: "AQUA rewards", apy: pool.rewards_apy * 100 },
         ],
-        status: config.deployment.contracts.strategyAquarius ? "live" : "next",
+        status: getConfig().deployment.contracts.strategyAquarius ? "live" : "next",
       });
     }
   }

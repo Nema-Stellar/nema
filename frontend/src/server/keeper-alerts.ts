@@ -1,8 +1,8 @@
 /**
  * Keeper health persistence + webhook alerts (kv-backed, de-duplicated).
  */
-import { config } from "./config";
-import { kv } from "./db";
+import { getConfig } from "./runtime";
+import { kv } from "./store";
 import {
   applyStepResult,
   buildKeeperStatus,
@@ -45,7 +45,7 @@ export async function recordStepFailure(step: KeeperStep, err: unknown, at = Dat
 }
 
 async function postWebhook(message: string) {
-  const url = config.KEEPER_ALERT_WEBHOOK_URL ?? config.RISK_WEBHOOK_URL;
+  const url = getConfig().KEEPER_ALERT_WEBHOOK_URL ?? getConfig().RISK_WEBHOOK_URL;
   if (!url) return;
   await fetch(url, {
     method: "POST",
@@ -65,7 +65,7 @@ export async function maybeAlert(
   opts: { now?: number; cooldownMs?: number; send?: boolean } = {},
 ): Promise<boolean> {
   const now = opts.now ?? Date.now();
-  const cooldownMs = opts.cooldownMs ?? config.KEEPER_ALERT_COOLDOWN_MS;
+  const cooldownMs = opts.cooldownMs ?? getConfig().KEEPER_ALERT_COOLDOWN_MS;
   const last = await kv.get<AlertRecord>(alertKey(kind));
   if (!shouldFireAlert(last, now, cooldownMs)) return false;
   await kv.set(alertKey(kind), { at: now });
@@ -76,7 +76,7 @@ export async function maybeAlert(
 
 /** After a step failure, alert if consecutive failures reached the threshold. */
 export async function alertIfFailures(step: KeeperStep, record: StepRecord): Promise<boolean> {
-  if (!failuresReachThreshold(record, config.KEEPER_ALERT_FAIL_THRESHOLD)) return false;
+  if (!failuresReachThreshold(record, getConfig().KEEPER_ALERT_FAIL_THRESHOLD)) return false;
   return maybeAlert(
     `fail:${step}`,
     `${step} failed ${record.consecutiveFailures} times in a row: ${record.lastError ?? "unknown"}`,
@@ -85,10 +85,10 @@ export async function alertIfFailures(step: KeeperStep, record: StepRecord): Pro
 
 /** Alert when instance TTL is within the configured threshold of expiry. */
 export async function alertIfTtlNearExpiry(ledgersLeft: number): Promise<boolean> {
-  if (!isTtlNearExpiry(ledgersLeft, config.KEEPER_TTL_ALERT_LEDGERS)) return false;
+  if (!isTtlNearExpiry(ledgersLeft, getConfig().KEEPER_TTL_ALERT_LEDGERS)) return false;
   return maybeAlert(
     "ttl",
-    `instance TTL nearing expiry (${ledgersLeft} ledgers left; threshold ${config.KEEPER_TTL_ALERT_LEDGERS})`,
+    `instance TTL nearing expiry (${ledgersLeft} ledgers left; threshold ${getConfig().KEEPER_TTL_ALERT_LEDGERS})`,
   );
 }
 
@@ -97,10 +97,10 @@ export async function readKeeperStatus(ledgersLeft: number | null): Promise<Keep
   const records = Object.fromEntries(entries) as Partial<Record<KeeperStep, StepRecord>>;
   return buildKeeperStatus(
     records,
-    { ledgersLeft, thresholdLedgers: config.KEEPER_TTL_ALERT_LEDGERS },
+    { ledgersLeft, thresholdLedgers: getConfig().KEEPER_TTL_ALERT_LEDGERS },
     {
-      alertsConfigured: Boolean(config.KEEPER_ALERT_WEBHOOK_URL ?? config.RISK_WEBHOOK_URL),
-      failThreshold: config.KEEPER_ALERT_FAIL_THRESHOLD,
+      alertsConfigured: Boolean(getConfig().KEEPER_ALERT_WEBHOOK_URL ?? getConfig().RISK_WEBHOOK_URL),
+      failThreshold: getConfig().KEEPER_ALERT_FAIL_THRESHOLD,
       now: Date.now(),
     },
   );
