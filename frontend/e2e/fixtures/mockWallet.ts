@@ -12,6 +12,7 @@ export type BridgeOverrides = {
   wallet?: Partial<NemaE2EBridge["wallet"]>;
   account?: Partial<E2EAccount>;
   sharePrice?: string;
+  rpcDown?: boolean;
 };
 
 export function defaultBridge(overrides: BridgeOverrides = {}): NemaE2EBridge {
@@ -31,6 +32,7 @@ export function defaultBridge(overrides: BridgeOverrides = {}): NemaE2EBridge {
       ...overrides.account,
     },
     sharePrice: overrides.sharePrice ?? ONE.toString(),
+    rpcDown: overrides.rpcDown ?? false,
     deposits: [],
     withdrawals: [],
     pending: null,

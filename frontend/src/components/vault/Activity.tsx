@@ -1,7 +1,9 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
+import { DegradedCard } from "@/components/ui/Degraded";
 import { type VaultEvent, useApi } from "@/lib/api";
+import { apiFailureMessage } from "@/lib/apiMessage";
 import { config, explorer } from "@/lib/config";
 import { formatAmount, shortAddress, timeAgo } from "@/lib/format";
 
@@ -18,7 +20,20 @@ export function Activity({
   const path = account
     ? `/api/positions/${account}/history?limit=50&k=${refreshKey}`
     : `/api/vault/activity?limit=8&k=${refreshKey}`;
-  const { data } = useApi<VaultEvent[]>(path, 60_000);
+  const { data, error, refresh } = useApi<VaultEvent[]>(path, 60_000);
+
+  if (error && !data) {
+    return (
+      <DegradedCard
+        heading={account ? "Your history" : "Recent activity"}
+        title="Activity unavailable"
+        message={apiFailureMessage(error, "Could not load activity.")}
+        onRetry={() => {
+          void refresh();
+        }}
+      />
+    );
+  }
 
   return (
     <Card className="p-6">

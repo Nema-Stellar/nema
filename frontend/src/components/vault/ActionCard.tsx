@@ -236,7 +236,11 @@ export function ActionCard({
               </a>
             </p>
           )}
-          {tx.error && <p className="text-center text-[13px] text-red-500">{tx.error}</p>}
+          {tx.error && (
+            <p role="alert" className="text-center text-[13px] text-red-500">
+              {tx.error}
+            </p>
+          )}
 
           <p className="flex items-center justify-center gap-1.5 text-[12px] text-muted">
             Withdrawals stay open at all times.

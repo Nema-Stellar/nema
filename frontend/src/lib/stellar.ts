@@ -213,7 +213,12 @@ export function readableError(err: unknown): string {
   const code = text.match(/Error\(Contract, #(\d+)\)/)?.[1];
   if (code && VAULT_ERRORS[Number(code)]) return VAULT_ERRORS[Number(code)]!;
   if (/trustline|TrustLine/i.test(text)) return "A trustline is missing. Complete the setup step first.";
-  if (/passphrase|wrong network|network mismatch|different network/i.test(text)) return "Your wallet is on a different network. Switch it to Testnet and try again.";
+  if (/passphrase|wrong network|network mismatch|different network/i.test(text)) {
+    return "Your wallet is on a different network. Switch it to the network this vault uses and try again.";
+  }
+  if (/failed to fetch|networkerror|econnrefused|etimedout|rpc|unreachable|503|502|fetch failed|timeout/i.test(text)) {
+    return "The Stellar RPC is unreachable. Check your connection and try again. Nothing was submitted.";
+  }
   if (/balance|underfunded/i.test(text)) return "Insufficient balance.";
   if (/reject|declin|denied|cancel/i.test(text)) return "Request cancelled in your wallet.";
   return "Something went wrong. Please try again.";

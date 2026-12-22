@@ -37,6 +37,8 @@ export type E2EPending =
 export type NemaE2EBridge = {
   wallet: E2EWallet;
   account: E2EAccount;
+  /** When true, mocked Soroban calls fail as if the RPC were down. */
+  rpcDown?: boolean;
   /** Share price in stroops (1e7 = 1.0). Used by mocked previews. */
   sharePrice: string;
   deposits: E2EDepositRecord[];
