@@ -35,6 +35,8 @@ HackMeridian 2026 · Lisbon. Product decisions live in `NEMA_BRIEF.md`; the buil
 | `frontend` | Next.js 16 app: landing, `/app` vault, `/transparency`, and the canonical server (`src/server`) |
 | `backend` | Thin Node entry for local `e2e` / `keeper:once`; imports the shared server modules |
 | `sdk` | `@nema/earn-sdk`: TypeScript SDK and embeddable `<nema-earn>` widget for wallets (see `sdk/README.md`) |
+| `docs/threat-model.md` | Actors, trust assumptions, attack scenarios, and which test covers each |
+| `docs/audit-scope.md` | Contracts in scope, commit, build commands, known issues |
 | `scripts/deploy-testnet.sh` | Full testnet deployment; writes `deployments/testnet.json` |
 
 ## Run it
@@ -69,15 +71,64 @@ The deploy script writes `backend/.env` with only two keys: the keeper (permissi
 
 ## Security model
 
-- **Funds only move to vetted places.** No admin function transfers assets. Strategies are bound to this vault and asset, and only become active after a timelock; caps can only be lowered.
-- **Withdrawals are always open.** `withdraw` ignores pause and the peg guard; it unwinds strategies on demand.
-- **Share math favors the vault.** Every conversion rounds down. A virtual offset plus 1,000 shares locked on the first deposit defeat the first-depositor inflation attack (see `inflation_attack_is_unprofitable`).
-- **Fair fees.** 10% of profit above a high-water mark, accrued before every deposit and withdrawal so newcomers never pay for earlier gains. Hard cap of 20%.
-- **No hidden minting.** nUSDT0's SAC admin is the vault and the issuer's master key is set to weight 0 at deployment.
-- **Immutable.** No upgrade entry point on the vault or the strategy.
-- **Soroban specifics.** Rebalancing touches one strategy per transaction (resource limits); every call extends instance TTL.
+The contracts are unaudited. The threat model, including scenarios that
+are **not** covered by a test, is in [`docs/threat-model.md`](docs/threat-model.md).
+The audit package is [`docs/audit-scope.md`](docs/audit-scope.md).
 
-30 tests cover the above: `cd contracts && cargo test`.
+- **Funds only move to vetted places.** No admin function transfers assets
+  ([`require_admin` paths in `contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs);
+  there is no admin transfer entry point, and no negative test attempts one).
+  Strategies are bound to this vault and asset
+  ([`strategy_bound_to_another_vault_or_asset_is_rejected`](contracts/vault/src/test.rs)),
+  and only become active after a timelock
+  ([`strategies_activate_only_after_timelock`](contracts/vault/src/test.rs)).
+  Caps can only be lowered
+  ([`allocations_are_bounded_by_caps_and_buffer`](contracts/vault/src/test.rs),
+  `lower_cap`).
+- **Withdrawals are always open.** `withdraw` ignores pause and the peg guard
+  ([`withdraw` in `contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs);
+  [`pause_blocks_deposits_but_never_withdrawals`](contracts/vault/src/test.rs);
+  [`guard_blocks_deposits_on_depeg_and_unwinds_strategies`](contracts/vault/src/test.rs)).
+  It unwinds strategies on demand
+  ([`withdrawal_sources_partial_unwind_of_the_first_strategy`](contracts/vault/src/test.rs)).
+- **Share math favors the vault.** Every conversion rounds down
+  ([`contracts/vault/src/math.rs`](contracts/vault/src/math.rs);
+  [`round_trip_never_returns_more_than_deposited`](contracts/vault/src/test.rs)).
+  A virtual offset plus 1,000 shares locked on the first deposit are the
+  inflation defense
+  ([`first_deposit_locks_shares_and_mints_one_to_one`](contracts/vault/src/test.rs);
+  [`inflation_attack_is_unprofitable`](contracts/vault/src/test.rs)).
+  Property tests for this math are still open in
+  [#7](https://github.com/Nema-Stellar/nema/issues/7).
+- **Fair fees.** Profit above a high-water mark is charged before deposits
+  and withdrawals
+  ([`accrue` in `contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs);
+  [`yield_raises_share_price_and_charges_fee_on_profit_only`](contracts/vault/src/test.rs);
+  [`late_depositor_does_not_pay_for_earlier_profit`](contracts/vault/src/test.rs);
+  [`losses_are_not_charged_until_high_water_is_regained`](contracts/vault/src/test.rs)).
+  The fee cannot be set above 20%
+  ([`MAX_FEE_BPS`](contracts/vault/src/lib.rs);
+  [`config_changes_are_bounded`](contracts/vault/src/test.rs)).
+  The deployed default is 10% (`FEE_BPS` in `scripts/deploy-testnet.sh`).
+- **No hidden minting.** nUSDT0's SAC admin is the vault and the issuer's
+  master key is set to weight 0 at deployment
+  ([`scripts/deploy-testnet.sh`](scripts/deploy-testnet.sh)).
+  No contract test replays those Stellar account settings.
+- **Immutable.** No upgrade entry point exists on the vault or the
+  strategies (search `contracts/` for an upgrade call; none is defined).
+  No test asserts that absence.
+- **Soroban specifics.** Rebalancing touches one strategy per transaction
+  ([`rebalance` in `contracts/vault/src/lib.rs`](contracts/vault/src/lib.rs);
+  [`rebalance_respects_target_and_idle_buffer`](contracts/vault/src/test.rs)).
+  Every vault call extends instance TTL
+  ([`storage::extend_instance`](contracts/vault/src/storage.rs);
+  permissionless [`extend_ttl`](contracts/vault/src/lib.rs)).
+  No Soroban test expires TTL. Keeper alerting for a short TTL window is
+  covered by
+  [`frontend/src/server/keeper-health.test.ts`](frontend/src/server/keeper-health.test.ts).
+
+`cd contracts && cargo test` runs the contract tests (51 on the commit
+named in `docs/audit-scope.md`).
 
 ## Honest notes for the demo
 
