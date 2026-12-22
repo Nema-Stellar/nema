@@ -10,12 +10,15 @@
     "test": "tsx --test \"src/**/*.test.{ts,tsx}\"",
     "e2e": "tsx scripts/e2e.mts",
     "db:import": "DOTENV_CONFIG_PATH=.env.local tsx scripts/import-json.mts",
-    "reconcile": "tsx scripts/reconcile.mts"
+    "reconcile": "tsx scripts/reconcile.mts",
+    "bindings:generate": "cd .. && ./scripts/generate-bindings.sh",
+    "bindings:check": "cd .. && ./scripts/check-bindings.sh"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.7.1",
     "@stellar/stellar-sdk": "^17.3.0",
     "@supabase/supabase-js": "^2.118.0",
+    "buffer": "^6.0.3",
     "hono": "^4.13.14",
     "motion": "^14.6.0",
     "next": "16.4.2",

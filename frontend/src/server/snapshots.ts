@@ -1,7 +1,7 @@
 /** Share-price samples for the price chart and realized APY. */
+import { unwrap, vaultClient } from "@/contracts/clients";
 import { cached } from "./cache";
 import { db, must, VAULT } from "./db";
-import { read } from "./soroban";
 
 export interface Snapshot {
   t: number;
@@ -29,10 +29,11 @@ const toSnapshot = (r: Row): Snapshot => ({
 });
 
 export async function recordSnapshot() {
+  const v = vaultClient();
   const [sharePrice, totalAssets, totalShares] = await Promise.all([
-    read<bigint>(VAULT, "share_price"),
-    read<bigint>(VAULT, "total_assets"),
-    read<bigint>(VAULT, "total_shares"),
+    v.share_price().then((tx) => unwrap(tx.result)),
+    v.total_assets().then((tx) => unwrap(tx.result)),
+    v.total_shares().then((tx) => unwrap(tx.result)),
   ]);
   must(
     await db().from("snapshots").insert({

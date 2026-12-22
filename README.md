@@ -29,15 +29,18 @@ HackMeridian 2026 · Lisbon. Product decisions live in `NEMA_BRIEF.md`; the buil
 | `backend` | Hono API (mainnet stats, yields, vault state, faucet), keeper, event indexer |
 | `frontend` | Next.js 16 app: landing, `/app` vault, `/transparency` |
 | `sdk` | `@nema/earn-sdk`: TypeScript SDK and embeddable `<nema-earn>` widget for wallets (see `sdk/README.md`) |
+| `frontend/src/contracts` | Generated TypeScript clients (`stellar contract bindings typescript`) for vault, strategy, and mocks |
 | `scripts/deploy-testnet.sh` | Full testnet deployment; writes `deployments/testnet.json` |
+| `scripts/generate-bindings.sh` | Builds contracts and regenerates `frontend/src/contracts` |
 
 ## Run it
 
 Prerequisites: Rust with the `wasm32v1-none` target, Stellar CLI ≥ 27, Node ≥ 20.
 
 ```bash
-# 1. Contracts: test and build
-cd contracts && cargo test && stellar contract build
+# 1. Contracts: test, build, and refresh TypeScript bindings
+cd contracts && cargo test
+cd .. && ./scripts/generate-bindings.sh
 
 # 2. Deploy everything to testnet (fresh issuers each run, ~1 min)
 ./scripts/deploy-testnet.sh

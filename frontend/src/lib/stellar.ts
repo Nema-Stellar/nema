@@ -3,18 +3,15 @@
  * signed in the user's wallet; nothing touches a private key.
  */
 import {
-  Account,
   Asset,
   BASE_FEE,
-  Contract,
   Horizon,
   Operation,
   TransactionBuilder,
-  nativeToScVal,
   rpc,
-  scValToNative,
-  type xdr,
 } from "@stellar/stellar-sdk";
+import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
+import { strategyClient, unwrap, vaultClient } from "@/contracts/clients";
 import { config, SLIPPAGE_BPS } from "./config";
 import { applySlippage, planWithdraw, type WithdrawPlan } from "./withdrawPlan";
 
@@ -80,22 +77,17 @@ export async function submitClassic(signedXdr: string) {
   return horizon().submitTransaction(tx);
 }
 
-// --- Vault calls ----------------------------------------------------------
+// --- Vault calls (generated bindings) -------------------------------------
 
-const vault = () => new Contract(config.contracts.vault);
-const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
-const address = (a: string) => nativeToScVal(a, { type: "address" });
+const vault = () => vaultClient();
 
-async function simulate<T>(op: xdr.Operation): Promise<T> {
-  const source = new Account(config.admin, "0");
-  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase }).addOperation(op).setTimeout(30).build();
-  const sim = await soroban().simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error(readableError(sim));
-  return scValToNative(sim.result.retval) as T;
+export async function previewDeposit(assets: bigint) {
+  return unwrap((await vault().preview_deposit({ assets })).result);
 }
 
-export const previewDeposit = (assets: bigint) => simulate<bigint>(vault().call("preview_deposit", i128(assets)));
-export const previewWithdraw = (shares: bigint) => simulate<bigint>(vault().call("preview_withdraw", i128(shares)));
+export async function previewWithdraw(shares: bigint) {
+  return unwrap((await vault().preview_withdraw({ shares })).result);
+}
 
 const withSlippage = (amount: bigint) => applySlippage(amount, SLIPPAGE_BPS);
 
@@ -106,11 +98,12 @@ const withSlippage = (amount: bigint) => applySlippage(amount, SLIPPAGE_BPS);
  * the caller; the contract only knows addresses.
  */
 export async function previewWithdrawPlan(shares: bigint, names: Record<string, string> = {}): Promise<WithdrawPlan> {
+  const client = vault();
   const [total, idle, infos, impairedList] = await Promise.all([
     previewWithdraw(shares),
-    simulate<bigint>(vault.call("idle_assets")),
-    simulate<{ address: string }[]>(vault.call("strategies")),
-    simulate<string[]>(vault.call("impaired_strategies")),
+    client.idle_assets().then((tx) => tx.result),
+    client.strategies().then((tx) => tx.result),
+    client.impaired_strategies().then((tx) => tx.result),
   ]);
   const strategies = await Promise.all(
     infos.map(async ({ address: id }) => {
@@ -120,7 +113,7 @@ export async function previewWithdrawPlan(shares: bigint, names: Record<string, 
         name: names[id] ?? "Strategy",
         impaired,
         // A healthy strategy that errors here is treated as empty, like the contract's `unwrap_or(0)`.
-        balance: impaired ? 0n : await simulate<bigint>(new Contract(id).call("balance")).catch(() => 0n),
+        balance: impaired ? 0n : await strategyClient(id).balance().then((tx) => tx.result).catch(() => 0n),
       };
     }),
   );
@@ -146,13 +139,21 @@ function withHeadroom(sim: rpc.Api.SimulateTransactionSuccessResponse) {
   return sim;
 }
 
-async function prepare(source: string, op: xdr.Operation): Promise<string> {
-  const account = await soroban().getAccount(source);
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase }).addOperation(op).setTimeout(120).build();
+/**
+ * Build via bindings without simulating, then simulate + apply headroom and
+ * return wallet-ready XDR. Keeps the resource margin the hand-rolled path had.
+ */
+async function prepareWalletXdr(build: () => Promise<AssembledTransaction<Result<bigint>>>): Promise<string> {
   try {
-    const sim = await soroban().simulateTransaction(tx);
-    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(rpc.Api.isSimulationError(sim) ? sim.error : "Simulation failed");
-    return rpc.assembleTransaction(tx, withHeadroom(sim)).build().toXDR();
+    const assembled = await build();
+    const raw = assembled.raw;
+    if (!raw) throw new Error("Binding client did not produce a transaction");
+    const built = raw.build();
+    const sim = await soroban().simulateTransaction(built);
+    if (!rpc.Api.isSimulationSuccess(sim)) {
+      throw new Error(rpc.Api.isSimulationError(sim) ? sim.error : "Simulation failed");
+    }
+    return rpc.assembleTransaction(built, withHeadroom(sim)).build().toXDR();
   } catch (err) {
     throw new Error(readableError(err));
   }
@@ -160,12 +161,22 @@ async function prepare(source: string, op: xdr.Operation): Promise<string> {
 
 export async function buildDeposit(from: string, assets: bigint) {
   const minShares = withSlippage(await previewDeposit(assets));
-  return prepare(from, vault().call("deposit", address(from), i128(assets), i128(minShares)));
+  return prepareWalletXdr(() =>
+    vaultClient({ publicKey: from }).deposit(
+      { from, assets, min_shares: minShares },
+      { simulate: false, timeoutInSeconds: 120 },
+    ),
+  );
 }
 
 export async function buildWithdraw(from: string, shares: bigint) {
   const minAssets = withSlippage(await previewWithdraw(shares));
-  return prepare(from, vault().call("withdraw", address(from), i128(shares), i128(minAssets)));
+  return prepareWalletXdr(() =>
+    vaultClient({ publicKey: from }).withdraw(
+      { from, shares, min_assets: minAssets },
+      { simulate: false, timeoutInSeconds: 120 },
+    ),
+  );
 }
 
 /** Sends a signed Soroban transaction and waits until it lands. Returns the hash. */
