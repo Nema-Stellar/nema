@@ -16,6 +16,9 @@ export async function connectWallet(page: Page) {
   const connect = page.getByRole("button", { name: /connect wallet|connect/i }).first();
   await expect(connect).toBeEnabled({ timeout: 15_000 });
   await connect.click();
+  const wallet = page.getByRole("dialog", { name: /connect a wallet/i }).getByRole("button", { name: /nema mock wallet/i });
+  await expect(wallet).toBeVisible({ timeout: 10_000 });
+  await wallet.click();
   await expect(page.getByText(shortAddress(MOCK_WALLET_ADDRESS))).toBeVisible({ timeout: 10_000 });
 }
 

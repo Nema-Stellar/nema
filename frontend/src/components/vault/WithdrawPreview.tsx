@@ -31,7 +31,7 @@ export function WithdrawPreview({ state }: { state: WithdrawPreviewState }) {
       )}
 
       {state.status === "error" && (
-        <p role="alert" className="mt-3 text-red-500">
+        <p role="alert" className="mt-3 text-loss">
           Couldn&apos;t load the breakdown. Withdrawals still work; the amount above is not affected.
         </p>
       )}
@@ -69,7 +69,7 @@ function Breakdown({ plan }: { plan: WithdrawPlan }) {
       )}
 
       {plan.unfunded > 0n && (
-        <p role="alert" className="mt-3 text-red-500">
+        <p role="alert" className="mt-3 text-loss">
           {fmt(plan.unfunded)} USDT0 can&apos;t be sourced right now, so this withdrawal would fail. Try a smaller amount.
         </p>
       )}

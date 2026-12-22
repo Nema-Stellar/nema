@@ -21,7 +21,7 @@ export function Nav({ network }: { network: string }) {
         </Link>
         <div className="ml-auto hidden items-center gap-7 md:flex">
           {NAV_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="label text-[17px] text-ink transition hover:text-paper">
+            <Link key={l.href} href={l.href} className="label text-[17px] text-paper transition hover:text-cream">
               {l.label}
             </Link>
           ))}

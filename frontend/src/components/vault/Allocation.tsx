@@ -85,7 +85,11 @@ export function Allocation({
         <Badge tone="ocean">Gross {rows.reduce((a, r) => a + (r.apr * r.bps) / 10_000, 0).toFixed(2)}%</Badge>
       </div>
 
-      <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-[3px] border-2 border-ink bg-surface-2">
+      <div
+        className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-[3px] border-2 border-ink bg-surface-2"
+        role="img"
+        aria-label={`Allocation: ${rows.map((r) => `${r.name} ${(r.bps / 100).toFixed(1)}%`).join(", ")}`}
+      >
         {rows.map((r) => (
           <div key={r.key} className={r.color} style={{ width: `${r.bps / 100}%` }} />
         ))}

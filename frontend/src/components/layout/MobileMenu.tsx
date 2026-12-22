@@ -32,7 +32,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="label block py-3 text-[26px] text-ink hover:text-paper"
+              className="label block py-3 text-[26px] text-paper hover:text-cream"
             >
               {l.label}
             </Link>
