@@ -1,12 +1,35 @@
 "use client";
 
 import { Badge, Card, Skeleton } from "@/components/ui/Card";
+import { DegradedCard } from "@/components/ui/Degraded";
 import type { VaultState } from "@/lib/api";
+import { apiFailureMessage } from "@/lib/apiMessage";
 import { config } from "@/lib/config";
 import { formatAmount } from "@/lib/format";
 
 /** Where the vault's USDT0 sits right now, and what each slice earns. */
-export function Allocation({ vault }: { vault?: VaultState }) {
+export function Allocation({
+  vault,
+  failed,
+  error,
+  onRetry,
+}: {
+  vault?: VaultState;
+  failed?: boolean;
+  error?: Error;
+  onRetry?: () => void;
+}) {
+  if (failed && !vault) {
+    return (
+      <DegradedCard
+        heading="Allocation"
+        title="Allocation unavailable"
+        message={apiFailureMessage(error, "Could not load allocation.")}
+        onRetry={() => onRetry?.()}
+      />
+    );
+  }
+
   if (!vault) {
     return (
       <Card className="p-6">

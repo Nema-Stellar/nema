@@ -1,7 +1,9 @@
 "use client";
 
 import { Card, Skeleton, Stat } from "@/components/ui/Card";
+import { DegradedCard } from "@/components/ui/Degraded";
 import type { PositionSummary, VaultState } from "@/lib/api";
+import { apiFailureMessage } from "@/lib/apiMessage";
 import { formatAmount } from "@/lib/format";
 import { useAccruing } from "./hooks";
 
@@ -15,14 +17,32 @@ export function Stats({
   vault,
   shares,
   summary,
+  failed,
+  error,
+  onRetry,
 }: {
   vault?: VaultState;
   /** nUSDT0 held on-chain; null when no wallet is connected. */
   shares: bigint | null;
   summary?: PositionSummary;
+  /** True when the vault (or the connected account) failed and no usable value is loaded. */
+  failed?: boolean;
+  error?: Error;
+  onRetry?: () => void;
 }) {
   const apr = vault?.netAprBps ?? 0;
   const price = useAccruing(vault ? BigInt(vault.sharePrice) : null, apr, vault?.updatedAt);
+
+  if (failed && !vault) {
+    return (
+      <DegradedCard
+        heading="Vault stats"
+        title="Stats unavailable"
+        message={apiFailureMessage(error, "Could not load vault stats.")}
+        onRetry={() => onRetry?.()}
+      />
+    );
+  }
 
   // No wallet: the vault's numbers are the story.
   if (shares === null) {
@@ -46,11 +66,13 @@ export function Stats({
 
   const value = price !== null ? (shares * price) / ONE : null;
   // Prefer server cost-basis when indexed shares match the wallet; otherwise wait.
-  const inSync = summary !== undefined && BigInt(summary.sharesIn) - BigInt(summary.sharesOut) === shares;
-  const earned = inSync && summary ? BigInt(summary.earnedToDate) : null;
-  const realized = inSync && summary ? BigInt(summary.realizedYield) : null;
-  const unrealized = inSync && summary ? BigInt(summary.unrealizedYield) : null;
-  const deposited = summary ? BigInt(summary.deposited) : null;
+  const summaryReady =
+    summary !== undefined && summary.sharesIn !== undefined && summary.sharesOut !== undefined;
+  const inSync = summaryReady && BigInt(summary.sharesIn) - BigInt(summary.sharesOut) === shares;
+  const earned = inSync && summary?.earnedToDate !== undefined ? BigInt(summary.earnedToDate) : null;
+  const realized = inSync && summary?.realizedYield !== undefined ? BigInt(summary.realizedYield) : null;
+  const unrealized = inSync && summary?.unrealizedYield !== undefined ? BigInt(summary.unrealizedYield) : null;
+  const deposited = summary?.deposited !== undefined ? BigInt(summary.deposited) : null;
   const earnedPct = earned !== null && deposited && deposited > 0n ? (Number(earned) / Number(deposited)) * 100 : null;
 
   return (
@@ -83,7 +105,7 @@ export function Stats({
                   </span>
                 )}
               </span>
-            ) : shares > 0n || (summary && summary.events.length > 0) ? (
+            ) : shares > 0n || (summary?.events && summary.events.length > 0) ? (
               <span className="text-[16px] text-muted">Updating…</span>
             ) : (
               "—"

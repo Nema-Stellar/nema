@@ -68,7 +68,14 @@ export async function mockVaultApi(page: Page, vault: VaultState = healthyVault(
         withdrawn: "0",
         sharesIn: "0",
         sharesOut: "0",
+        costBasis: "0",
+        currentValue: "0",
+        realizedYield: "0",
+        unrealizedYield: "0",
+        earnedToDate: "0",
         firstAt: null,
+        historyIncomplete: false,
+        valueSeries: [],
         events: [],
       });
     }

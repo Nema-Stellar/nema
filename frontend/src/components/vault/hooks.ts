@@ -6,17 +6,32 @@ import { accountStatus, readableError, type AccountStatus } from "@/lib/stellar"
 /** Horizon view of the connected account: existence, trustlines, balances. */
 export function useAccount(address: string | null) {
   const [status, setStatus] = useState<AccountStatus | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
-  const refresh = useCallback(
-    (): Promise<void> => (address ? accountStatus(address).catch(() => null) : Promise.resolve(null)).then(setStatus),
-    [address],
-  );
+  const refresh = useCallback((): Promise<void> => {
+    if (!address) {
+      return Promise.resolve().then(() => {
+        setStatus(null);
+        setError(null);
+      });
+    }
+    return accountStatus(address).then(
+      (next) => {
+        setStatus(next);
+        setError(null);
+      },
+      (err: unknown) => {
+        setStatus(null);
+        setError(err instanceof Error ? err : new Error("Could not read this wallet"));
+      },
+    );
+  }, [address]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  return { status, refresh };
+  return { status, error, refresh };
 }
 
 export type TxPhase = "idle" | "building" | "signing" | "submitting" | "done" | "error";

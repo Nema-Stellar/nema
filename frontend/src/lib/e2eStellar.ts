@@ -18,6 +18,13 @@ function bridge(): NemaE2EBridge {
   return b;
 }
 
+/** Transaction-path reads. Account status stays available so the form can still render. */
+function rpcBridge(): NemaE2EBridge {
+  const b = bridge();
+  if (b.rpcDown) throw new Error("Failed to fetch: RPC unreachable");
+  return b;
+}
+
 const withSlippage = (amount: bigint) => (amount * (10_000n - SLIPPAGE_BPS)) / 10_000n;
 
 function dummyTx(from: string, op: ReturnType<typeof Operation.manageData>): string {
@@ -56,12 +63,12 @@ export async function e2eSubmitClassic(_signedXdr: string): Promise<unknown> {
 }
 
 export async function e2ePreviewDeposit(assets: bigint): Promise<bigint> {
-  const price = BigInt(bridge().sharePrice);
+  const price = BigInt(rpcBridge().sharePrice);
   return (assets * ONE) / price;
 }
 
 export async function e2ePreviewWithdraw(shares: bigint): Promise<bigint> {
-  const price = BigInt(bridge().sharePrice);
+  const price = BigInt(rpcBridge().sharePrice);
   return (shares * price) / ONE;
 }
 
@@ -73,7 +80,7 @@ export async function e2ePreviewWithdrawPlan(shares: bigint): Promise<WithdrawPl
 export async function e2eBuildDeposit(from: string, assets: bigint): Promise<string> {
   const preview = await e2ePreviewDeposit(assets);
   const minShares = withSlippage(preview);
-  const b = bridge();
+  const b = rpcBridge();
   b.deposits.push({ assets: assets.toString(), minShares: minShares.toString() });
   b.pending = { kind: "deposit", assets: assets.toString() };
   return dummyTx(from, Operation.manageData({ name: "nema.deposit", value: assets.toString() }));
@@ -82,14 +89,14 @@ export async function e2eBuildDeposit(from: string, assets: bigint): Promise<str
 export async function e2eBuildWithdraw(from: string, shares: bigint): Promise<string> {
   const preview = await e2ePreviewWithdraw(shares);
   const minAssets = withSlippage(preview);
-  const b = bridge();
+  const b = rpcBridge();
   b.withdrawals.push({ shares: shares.toString(), minAssets: minAssets.toString() });
   b.pending = { kind: "withdraw", shares: shares.toString() };
   return dummyTx(from, Operation.manageData({ name: "nema.withdraw", value: shares.toString() }));
 }
 
 export async function e2eSubmitSoroban(_signedXdr: string): Promise<string> {
-  const b = bridge();
+  const b = rpcBridge();
   b.sorobanSubmits += 1;
   const pending = b.pending;
   b.pending = null;

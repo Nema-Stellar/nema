@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { Caps } from "@/components/ui/Caps";
 import { Card } from "@/components/ui/Card";
+import { DegradedCard } from "@/components/ui/Degraded";
 import { type PositionSummary, type Snapshot, useApi } from "@/lib/api";
+import { apiFailureMessage } from "@/lib/apiMessage";
 import { formatAmount } from "@/lib/format";
 
 const RANGES = ["24h", "7d", "all"] as const;
@@ -79,21 +81,24 @@ export function PriceChart({
 }) {
   const [range, setRange] = useState<Range>("7d");
   const canShowYou =
-    shares !== null && !!summary && summary.valueSeries.length > 0 && livePrice !== null;
+    shares !== null && !!summary && (summary.valueSeries?.length ?? 0) > 0 && livePrice !== null;
   const [picked, setPicked] = useState<View>("you");
   const view: View = canShowYou ? picked : "vault";
-  const { data } = useApi<Snapshot[]>(`/api/vault/history?range=${range}`, 600_000);
+  const { data, error, refresh } = useApi<Snapshot[]>(`/api/vault/history?range=${range}`, 600_000);
   const [hover, setHover] = useState<number | null>(null);
 
   const rangeSince = useMemo(() => {
     if (range === "all") return 0;
-    const end = now ?? Date.now();
+    // `now` is the vault read time. Until it arrives the chart has no live clock.
+    const end = now ?? 0;
     return end - (range === "24h" ? 86_400_000 : 604_800_000);
   }, [range, now]);
 
   const points: Point[] = useMemo(() => {
     if (view === "you" && summary) return valueChartPoints(summary, rangeSince);
-    return (data ?? []).map((s) => ({ t: s.t, v: Number(s.sharePrice) / STROOPS }));
+    return (data ?? [])
+      .map((s) => ({ t: s.t, v: Number(s.sharePrice) / STROOPS }))
+      .filter((p) => Number.isFinite(p.v));
   }, [data, view, summary, rangeSince]);
 
   const geo = useMemo(() => {
@@ -143,6 +148,19 @@ export function PriceChart({
           : undefined,
       }));
   }, [view, summary, points, shownTime]);
+
+  if (view === "vault" && error && !data) {
+    return (
+      <DegradedCard
+        heading="nUSDT0 share price"
+        title="Chart unavailable"
+        message={apiFailureMessage(error, "Could not load price history.")}
+        onRetry={() => {
+          void refresh();
+        }}
+      />
+    );
+  }
 
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!geo) return;

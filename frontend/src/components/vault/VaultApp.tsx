@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Card";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { type PositionSummary, type VaultState, useApi } from "@/lib/api";
+import { e2eMocksEnabled } from "@/lib/e2e";
 import { ActionCard } from "./ActionCard";
 import { Activity } from "./Activity";
 import { NetworkWarning } from "./NetworkWarning";
@@ -50,6 +51,8 @@ export function VaultApp() {
   const summaryData = summary.data;
   const outOfSync =
     !!summaryData &&
+    summaryData.sharesIn !== undefined &&
+    summaryData.sharesOut !== undefined &&
     chainShares !== undefined &&
     BigInt(summaryData.sharesIn) - BigInt(summaryData.sharesOut) !== chainShares;
   const retries = useRef(0);
@@ -72,6 +75,8 @@ export function VaultApp() {
   }, [refreshKey, refreshVault]);
 
   const state = vault.data;
+  const vaultFailed = Boolean(vault.error && !state);
+  const accountFailed = Boolean(address && account.error && !account.status);
   const guard = state ? GUARD_BADGE[state.guardStatus] : null;
   const guardTripped = state?.guardStatus === "Depegged" || state?.guardStatus === "Stale";
   const impaired = (state?.impaired?.length ?? 0) > 0;
@@ -79,6 +84,14 @@ export function VaultApp() {
     () => Object.fromEntries((state?.strategies ?? []).map((s) => [s.address, s.name])),
     [state?.strategies],
   );
+
+  if (
+    typeof window !== "undefined" &&
+    e2eMocksEnabled() &&
+    new URLSearchParams(window.location.search).get("e2eError") === "1"
+  ) {
+    throw new Error("Forced render error");
+  }
 
   return (
     <>
@@ -95,17 +108,17 @@ export function VaultApp() {
 
       <div className="mx-auto max-w-7xl px-5 pb-24 pt-10 sm:px-8">
         <NetworkWarning />
-        {vault.error && !state && (
-          <p className="mb-6 rounded-2xl bg-red-500/10 p-4 text-[14px] text-red-600">
-            Can&apos;t reach the Nema API right now. Retrying…
-          </p>
-        )}
-
         <div>
           <Stats
             vault={state}
-            shares={address ? (account.status?.nusdt0 ?? 0n) : null}
+            shares={address && !accountFailed ? (account.status?.nusdt0 ?? 0n) : address ? null : null}
             summary={address ? summary.data : undefined}
+            failed={vaultFailed || accountFailed}
+            error={vault.error ?? account.error ?? undefined}
+            onRetry={() => {
+              void refreshVault();
+              void refreshAccount();
+            }}
           />
         </div>
 
@@ -136,7 +149,14 @@ export function VaultApp() {
               vaultTotal={state?.totalAssets ?? null}
               apyBps={state?.netAprBps ?? null}
             />
-            <Allocation vault={state} />
+            <Allocation
+              vault={state}
+              failed={vaultFailed}
+              error={vault.error}
+              onRetry={() => {
+                void refreshVault();
+              }}
+            />
             {address && (
               <Activity
                 refreshKey={refreshKey}
