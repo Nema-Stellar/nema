@@ -23,6 +23,9 @@
   --text: #0b1e4a;
   --muted: #4b5a7c;
   --line: rgb(11 30 74 / 0.16);
+  --gain: #0b6b3a;
+  --loss: #b42318;
+  --accent-text: #9a3412;
 }
 
 @theme inline {
@@ -42,6 +45,9 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-accent-text: var(--accent-text);
 
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: var(--font-comic), "Arial Black", sans-serif;

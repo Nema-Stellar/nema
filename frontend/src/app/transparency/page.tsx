@@ -53,7 +53,7 @@ export default function TransparencyPage() {
   return (
     <>
       <PageHeader kicker="Everything on-chain, everything verifiable" title="Transparency">
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           What each contract is, who can do what, and how the vault defends your deposit.
         </p>
       </PageHeader>
@@ -111,7 +111,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCannot.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="font-bold text-red-500">×</span>
+                  <span className="font-bold text-loss">×</span>
                   {item}
                 </li>
               ))}
