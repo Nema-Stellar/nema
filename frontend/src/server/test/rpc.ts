@@ -47,6 +47,24 @@ export async function invoke(_signer: unknown, contractId: string, method: strin
   return { hash: "tx", result: 1n };
 }
 
+export async function sendVault(
+  _signer: unknown,
+  build: (client: { harvest: () => Promise<unknown>; rebalance: (args: { strategy: string }) => Promise<unknown> }) => Promise<unknown>,
+) {
+  const methodFromBuild = build.toString().includes("rebalance")
+    ? "rebalance"
+    : build.toString().includes("report_unavailable")
+      ? "report_unavailable"
+      : "harvest";
+  rpc.invokes.push({ contractId: "vault", method: methodFromBuild });
+  if (rpc.invokeImpl) return rpc.invokeImpl(methodFromBuild);
+  await build({
+    harvest: async () => ({}),
+    rebalance: async () => ({}),
+  });
+  return { hash: "tx", result: 1n };
+}
+
 export const server = {
   async getLatestLedger() {
     return { sequence: rpc.latestLedger };

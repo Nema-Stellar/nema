@@ -1,5 +1,6 @@
 import "./test/env";
 import "./test/install-mocks";
+import "./test/boot";
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { resetKv, resetMemoryDb, seed, VAULT } from "./test/memory-db";

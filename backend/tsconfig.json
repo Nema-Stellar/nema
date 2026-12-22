@@ -28,6 +28,7 @@
     "../frontend/src/server/snapshots.ts",
     "../frontend/src/server/soroban.ts",
     "../frontend/src/server/store.ts",
-    "../frontend/src/server/vault.ts"
+    "../frontend/src/server/vault.ts",
+    "../frontend/src/contracts/clients.ts"
   ]
 }

@@ -1,9 +1,11 @@
 import "./test/env";
 import "./test/install-mocks";
+import "./test/boot";
 import assert from "node:assert/strict";
 import { nativeToScVal } from "@stellar/stellar-sdk";
 import { beforeEach, describe, it } from "node:test";
-import { kv, resetKv, resetMemoryDb, rowsOf, seed, VAULT } from "./test/memory-db";
+import { resetKv, resetMemoryDb, rowsOf, seed, VAULT } from "./test/memory-db";
+import { getStore } from "./store";
 import { cursorFor, resetRpc, rpc } from "./test/rpc";
 
 const ACCOUNT = "GB2QPSBXVEV6IMNORJAWKE4YW4RXJLRMNNSLXF32MF3YDLRF6BTNPVGB";
@@ -36,7 +38,7 @@ describe("activity indexer", () => {
     ];
     const { indexEvents } = await import("./activity");
     await indexEvents();
-    assert.deepEqual(await kv.get("activity"), { cursor });
+    assert.deepEqual(await getStore().kv.get("activity"), { cursor });
     assert.equal(rowsOf("vault_events").length, 1);
   });
 
@@ -47,7 +49,7 @@ describe("activity indexer", () => {
     ];
     const { indexEvents } = await import("./activity");
     await indexEvents();
-    await kv.set("activity", { cursor: undefined });
+    await getStore().kv.set("activity", { cursor: undefined });
     rpc.eventPages = [{ events: [deposit], cursor: cursorFor(101), latestLedger: 101 }];
     await indexEvents();
     assert.equal(rowsOf("vault_events").length, 1);
