@@ -134,7 +134,7 @@ stellar tx new payment --source-account "$KEYS-usdt0-issuer-$RUN_ID" --destinati
   --asset "$USDT0_ASSET" --amount $((500000 * UNIT)) --network "$NETWORK" >/dev/null
 stellar tx new payment --source-account "$KEYS-usdc-issuer-$RUN_ID" --destination "$ADMIN_ADDR" \
   --asset "$USDC_ASSET" --amount $((500000 * UNIT)) --network "$NETWORK" >/dev/null
-invoke "$POOL" "$KEYS-admin" deposit --user "$ADMIN_ADDR" --desired_amounts "[$((500000 * UNIT)), $((500000 * UNIT))]" --min_shares 0 >/dev/null
+invoke "$POOL" "$KEYS-admin" deposit --user "$ADMIN_ADDR" --desired_amounts "[\"$((500000 * UNIT))\", \"$((500000 * UNIT))\"]" --min_shares 0 >/dev/null
 
 log "Deploying XOXNO strategy"
 STRATEGY=$(stellar contract deploy --wasm "$WASM_DIR/nema_strategy_xoxno.wasm" --source-account "$KEYS-admin" --network "$NETWORK" \
