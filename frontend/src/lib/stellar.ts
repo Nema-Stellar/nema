@@ -15,13 +15,14 @@ import {
   scValToNative,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { clientOptions, friendbotUrl } from "@/config/network.mts";
 import { config, SLIPPAGE_BPS } from "./config";
 import { e2eMocksEnabled } from "./e2e";
 import * as e2e from "./e2eStellar";
 import { applySlippage, planWithdraw, type WithdrawPlan } from "./withdrawPlan";
 
-const horizon = () => new Horizon.Server(config.horizonUrl);
-const soroban = () => new rpc.Server(config.rpcUrl);
+const horizon = () => new Horizon.Server(config.horizonUrl, clientOptions(config.horizonUrl));
+const soroban = () => new rpc.Server(config.rpcUrl, clientOptions(config.rpcUrl));
 
 const usdt0 = () => new Asset(config.assets.usdt0.code, config.assets.usdt0.issuer);
 const nusdt0 = () => new Asset(config.assets.nusdt0.code, config.assets.nusdt0.issuer);
@@ -62,8 +63,7 @@ export async function accountStatus(address: string): Promise<AccountStatus> {
 
 export async function fundWithFriendbot(address: string) {
   if (e2eMocksEnabled()) return e2e.e2eFundWithFriendbot(address);
-  if (config.network !== "testnet") throw new Error("Friendbot is available on testnet only.");
-  const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+  const res = await fetch(friendbotUrl(config, address));
   if (!res.ok) throw new Error("Friendbot could not fund this account");
 }
 

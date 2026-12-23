@@ -1,5 +1,5 @@
 /**
- * Testnet end-to-end check of the user journey, following the same steps
+ * End-to-end check of the user journey, following the same steps
  * as the web app: Friendbot -> trustlines -> faucet -> deposit -> withdraw.
  * Run with the API up: `npm run e2e`.
  */
@@ -15,6 +15,7 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
+import { clientOptions, friendbotUrl } from "../../../frontend/src/config/network.mts";
 import { read } from "../../../frontend/src/server/soroban.ts";
 import { config } from "../config.ts";
 import { initNodeRuntime } from "../runtime.ts";
@@ -22,8 +23,8 @@ import { initNodeRuntime } from "../runtime.ts";
 initNodeRuntime();
 
 const { networkPassphrase, horizonUrl, rpcUrl, assets, contracts } = config.deployment;
-const horizon = new Horizon.Server(horizonUrl);
-const soroban = new rpc.Server(rpcUrl);
+const horizon = new Horizon.Server(horizonUrl, clientOptions(horizonUrl));
+const soroban = new rpc.Server(rpcUrl, clientOptions(rpcUrl));
 const api = `http://localhost:${config.PORT}`;
 const user = Keypair.random();
 const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
@@ -45,7 +46,7 @@ async function callVault(method: string, args: ReturnType<typeof i128>[]) {
 }
 
 step(`New user ${user.publicKey()}`);
-await fetch(`https://friendbot.stellar.org/?addr=${user.publicKey()}`).then((r) => {
+await fetch(friendbotUrl(config.deployment, user.publicKey())).then((r) => {
   if (!r.ok) throw new Error("friendbot failed");
 });
 

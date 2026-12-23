@@ -1,15 +1,40 @@
-export type NemaNetwork = "testnet" | "mainnet";
+export type NemaNetwork = "testnet" | "mainnet" | "local";
 
 const passphrases: Record<NemaNetwork, string> = {
   testnet: "Test SDF Network ; September 2015",
   mainnet: "Public Global Stellar Network ; September 2015",
+  local: "Standalone Network ; February 2017",
 };
 
 export function parseNetwork(value: string | undefined): NemaNetwork {
   if (value === undefined || value === "testnet") return "testnet";
-  if (value === "mainnet") return "mainnet";
-  throw new Error("NEMA_NETWORK must be testnet or mainnet.");
+  if (value === "mainnet" || value === "local") return value;
+  throw new Error("NEMA_NETWORK must be testnet, mainnet or local.");
 }
+
+const LABELS: Record<string, string> = { testnet: "Testnet", mainnet: "Mainnet", local: "Local network" };
+
+/** The network's name as shown to people. */
+export const networkLabel = (network: string) => LABELS[network] ?? network;
+
+/** Networks where XLM is free and the assets are ours to mint: testnet, and the local Quickstart container. */
+export const isTestNetwork = (network: string) => network === "testnet" || network === "local";
+
+/** Where to fund `address` with test XLM. */
+export function friendbotUrl({ network, horizonUrl }: Pick<Deployment, "network" | "horizonUrl">, address: string): string {
+  if (!isTestNetwork(network)) throw new Error("Friendbot is available on test networks only.");
+  const base = network === "local" ? new URL("/friendbot", horizonUrl).href : "https://friendbot.stellar.org/";
+  return `${base}?addr=${encodeURIComponent(address)}`;
+}
+
+/**
+ * Options for the SDK's Horizon and RPC clients, which refuse plain HTTP by
+ * default. `verifyDeployment` only lets a local deployment on this machine use it.
+ */
+export const clientOptions = (url: string) => ({ allowHttp: new URL(url).protocol === "http:" });
+
+const isLoopback = ({ protocol, hostname }: URL) =>
+  protocol === "http:" && (hostname === "localhost" || hostname === "127.0.0.1");
 
 type Deployment = {
   network: string;
@@ -47,7 +72,10 @@ export function verifyDeployment(deployment: Deployment, network: NemaNetwork, s
     throw new Error(`Deployment and passphrase must match NEMA_NETWORK=${network}.`);
   }
   for (const [label, url] of [["Horizon", deployment.horizonUrl], ["RPC", deployment.rpcUrl]] as const) {
-    if (new URL(url).protocol !== "https:") throw new Error(`${label} URL must use HTTPS.`);
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && !(network === "local" && isLoopback(parsed))) {
+      throw new Error(`${label} URL must use HTTPS.`);
+    }
   }
   if (!deployment.admin || !stellar.isValidAccount(deployment.admin)) throw new Error("Invalid deployment admin.");
   for (const key of ["vault", "strategyXoxno", "lending", "oracle"] as const) {
@@ -68,8 +96,9 @@ export function verifyDeployment(deployment: Deployment, network: NemaNetwork, s
   return deployment;
 }
 
+/** Mock assets and mock lending on a test network: faucet and mock-oracle refresh. */
 export function allowsMockControls(deployment: Pick<Deployment, "network" | "assets">): boolean {
-  return deployment.network === "testnet" && deployment.assets.usdt0.mock === true;
+  return isTestNetwork(deployment.network) && deployment.assets.usdt0.mock === true;
 }
 
 export async function verifyMainnetLedger(

@@ -35,7 +35,7 @@ export function keeperKey(): Keypair | undefined {
   return secret ? Keypair.fromSecret(secret) : undefined;
 }
 
-/** Testnet only: keeps the mock SEP-40 price fresh so the guard stays healthy. */
+/** Test networks only: keeps the mock SEP-40 price fresh so the guard stays healthy. */
 async function refreshMockOracle(signer: Keypair) {
   const { deployment } = getConfig();
   if (!allowsMockControls(deployment)) return;

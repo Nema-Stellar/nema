@@ -6,6 +6,7 @@ import { Caps } from "@/components/ui/Caps";
 import { Card, InfoTip } from "@/components/ui/Card";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { useWallet } from "@/components/wallet/WalletProvider";
+import { networkLabel } from "@/config/network.mts";
 import { config, explorer } from "@/lib/config";
 import { formatAmount, parseAmount } from "@/lib/format";
 import {
@@ -108,7 +109,7 @@ export function ActionCard({
   const needsSetup = status && (!ready || (status.usdt0 === 0n && status.nusdt0 === 0n));
 
   let problem: string | null = null;
-  if (wrongNetwork) problem = `Switch wallet to ${config.network === "testnet" ? "Testnet" : "Mainnet"}`;
+  if (wrongNetwork) problem = `Switch wallet to ${networkLabel(config.network)}`;
   else if (input && amount === null) problem = "Enter a valid amount";
   else if (amount && amount > balance) problem = `Not enough ${inSymbol}`;
   else if (depositsBlocked)

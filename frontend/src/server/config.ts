@@ -30,11 +30,14 @@ const Env = z.object({
 });
 
 const env = Env.parse(process.env);
+const deployment = loadServerDeployment();
 
 export const config = {
   ...env,
-  supabaseUrl: env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL,
-  deployment: loadServerDeployment(),
+  // A local network is thrown away with its container: never record it in the
+  // hosted database a contributor's .env.local may point at.
+  supabaseUrl: deployment.network === "local" ? undefined : (env.SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL),
+  deployment,
 };
 
 /** Mainnet references from NEMA_BRIEF.md (verified on StellarExpert). */
