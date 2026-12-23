@@ -97,6 +97,13 @@ npm run dev        # http://localhost:8787
 
 To work against testnet, see [Run it on testnet](README.md#run-it-on-testnet).
 
+### What needs more than the local stack
+
+- The history on `/transparency` and email alerts read from Supabase. Without it
+  the page says history is unavailable; everything on `/app` works.
+- The mainnet figures on the landing page come from public APIs, so they need an
+  internet connection.
+
 ### If something goes wrong
 
 - **Port 8000 is in use.** Stop the other program. The network's port is part of
