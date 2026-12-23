@@ -1,13 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/i18n/useFormat";
 import { useId, useState } from "react";
 import { Badge, Card } from "@/components/ui/Card";
 import { type DailyAggregate } from "@/lib/transparency/aggregate";
-import { stroops } from "@/lib/transparency/csv";
 import type { Reconciliation } from "@/lib/transparency/reconcile";
 import { config } from "@/lib/config";
 import { useApi } from "@/lib/api";
-import { formatInt } from "@/lib/format";
 
 interface HistoryResponse {
   from: string;
@@ -17,9 +17,9 @@ interface HistoryResponse {
 }
 
 const RANGES = [30, 90, 365] as const;
+const TVL_SOURCE = { snapshot: "sourceSnapshot", carried: "sourceCarried", none: "sourceNone" } as const;
 const W = 600;
 const H = 180;
-const USDT = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const toUsdt = (v: string | null) => (v === null ? null : Number(BigInt(v)) / 1e7);
 
 interface Series {
@@ -39,24 +39,32 @@ function Chart({
   dates,
   series,
   kind,
-  format = USDT,
 }: {
   title: string;
   unit: string;
   dates: string[];
   series: Series[];
   kind: "line" | "bars";
-  format?: (v: number) => string;
 }) {
+  const t = useTranslations("history");
+  const c = useTranslations("common");
+  const { number: format, day } = useFormat();
   const id = useId();
   const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
   const summary = series
     .map((s) => {
       const known = s.values.map((v, i) => ({ v, date: dates[i]! })).filter((p): p is { v: number; date: string } => p.v !== null);
-      if (!known.length) return `${s.label}: no data.`;
+      if (!known.length) return t("seriesNoData", { label: s.label });
       const last = known.at(-1)!;
       const max = known.reduce((a, b) => (b.v > a.v ? b : a));
-      return `${s.label}: latest ${format(last.v)} ${unit} on ${last.date}; highest ${format(max.v)} ${unit} on ${max.date}.`;
+      return t("seriesSummary", {
+        label: s.label,
+        unit,
+        last: format(last.v),
+        lastDate: day(last.date),
+        max: format(max.v),
+        maxDate: day(max.date),
+      });
     })
     .join(" ");
   const empty = all.length === 0;
@@ -90,7 +98,7 @@ function Chart({
         >
           <title id={`${id}-t`}>{title}</title>
           <desc id={`${id}-d`}>
-            {empty ? "No data in this range." : `From ${dates[0]} to ${dates.at(-1)} (UTC days). ${summary}`}
+            {empty ? t("emptyRange") : t("description", { from: day(dates[0]!), to: day(dates.at(-1)!), summary })}
           </desc>
           {[0, 0.5, 1].map((f) => (
             <line key={f} x1={0} x2={W} y1={f * H} y2={f * H} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
@@ -127,11 +135,11 @@ function Chart({
           )}
         </svg>
         <figcaption className="tabular mt-1 flex justify-between text-[11px] text-muted">
-          <span>{dates[0] ?? ""}</span>
+          <span>{dates[0] ? day(dates[0]) : ""}</span>
           <span>
-            {empty ? "no data" : `${format(lo)} to ${format(hi)} ${unit}`}
+            {empty ? c("noData") : t("axis", { low: format(lo), high: format(hi), unit })}
           </span>
-          <span>{dates.at(-1) ?? ""}</span>
+          <span>{dates.length ? day(dates.at(-1)!) : ""}</span>
         </figcaption>
       </figure>
       <p className="sr-only">{summary}</p>
@@ -140,25 +148,31 @@ function Chart({
 }
 
 function ReconciliationBadge() {
+  const t = useTranslations("history");
+  const c = useTranslations("common");
+  const format = useFormat();
   const { data, error } = useApi<Reconciliation>("/api/transparency/reconciliation", 300_000);
-  if (error && !data) return <Badge tone="neutral">Reconciliation unavailable</Badge>;
-  if (!data) return <Badge tone="neutral">Reconciling…</Badge>;
+  if (error && !data) return <Badge tone="neutral">{t("reconUnavailable")}</Badge>;
+  if (!data) return <Badge tone="neutral">{t("reconLoading")}</Badge>;
   const tvl = data.checks.find((c) => c.name === "tvl");
   const tone = data.status === "ok" ? "good" : data.status === "drift" ? "bad" : "neutral";
   const label =
     data.status === "ok"
-      ? "Reconciled with on-chain state"
+      ? t("reconOk")
       : data.status === "drift"
-        ? "Drift versus on-chain state"
+        ? t("reconDrift")
         : data.status === "stale"
-          ? "Snapshot too old to reconcile"
-          : "No snapshots yet";
+          ? t("reconStale")
+          : t("reconNone");
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Badge tone={tone}>{label}</Badge>
       {tvl && (
         <span className="tabular text-[12px] text-muted">
-          TVL drift {tvl.driftBps === null ? "n/a" : `${tvl.driftBps.toFixed(2)} bps`} · {data.date}
+          {t("tvlDrift", {
+            drift: tvl.driftBps === null ? c("notAvailable") : t("bps", { value: format.decimal(tvl.driftBps, 2) }),
+          })}{" "}
+          · {data.date ? format.day(data.date) : c("notAvailable")}
         </span>
       )}
     </span>
@@ -166,6 +180,11 @@ function ReconciliationBadge() {
 }
 
 export function History() {
+  const t = useTranslations("history");
+  const c = useTranslations("common");
+  const format = useFormat();
+  /** Exact figure for the table, in the visitor's number format. */
+  const exact = (value: string | null) => (value === null ? c("notAvailable") : format.amount(value, 7));
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
   const path = `/api/transparency/history?days=${range}`;
   const { data, error, loading } = useApi<HistoryResponse>(path, 600_000);
@@ -177,15 +196,14 @@ export function History() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="history-heading" className="font-display text-[30px] uppercase">
-            History
+            {t("heading")}
           </h2>
           <p className="mt-1 max-w-2xl text-[14px] text-muted">
-            Daily figures in UTC, from vault snapshots and on-chain events. Depositors are wallets with a positive
-            nUSDT0 balance built from deposits and withdrawals; fees cover harvest and claim events.
+            {t("lead")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="label flex overflow-hidden rounded-[4px] border-2 border-ink text-[14px]" role="group" aria-label="Range">
+          <div className="label flex overflow-hidden rounded-[4px] border-2 border-ink text-[14px]" role="group" aria-label={t("range")}>
             {RANGES.map((r) => (
               <button
                 key={r}
@@ -193,7 +211,7 @@ export function History() {
                 aria-pressed={range === r}
                 className={`px-3 py-1 uppercase ${range === r ? "bg-navy text-paper" : "text-muted hover:text-ink"}`}
               >
-                {r}d
+                {t("days", { days: r })}
               </button>
             ))}
           </div>
@@ -202,7 +220,7 @@ export function History() {
             download
             className="label rounded-[4px] border-2 border-ink px-3 py-1 text-[14px] uppercase hover:bg-surface-2"
           >
-            Download CSV
+            {t("downloadCsv")}
           </a>
         </div>
       </div>
@@ -211,45 +229,45 @@ export function History() {
       </div>
 
       {error && !data ? (
-        <Card className="mt-4 p-6 text-[15px] text-muted">History is unavailable right now.</Card>
+        <Card className="mt-4 p-6 text-[15px] text-muted">{t("unavailable")}</Card>
       ) : loading ? (
-        <Card className="mt-4 p-6 text-[15px] text-muted">Loading history…</Card>
+        <Card className="mt-4 p-6 text-[15px] text-muted">{t("loading")}</Card>
       ) : (
         <>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Chart title="Total value locked" unit="USDT0" dates={dates} kind="line" series={[{ label: "TVL", color: "var(--ocean)", values: days.map((d) => toUsdt(d.tvl)) }]} />
-            <Chart title="Depositors" unit="wallets" dates={dates} kind="line" format={formatInt} series={[{ label: "Depositors", color: "#10b981", values: days.map((d) => d.depositors) }]} />
+            <Chart title={t("tvlTitle")} unit="USDT0" dates={dates} kind="line" series={[{ label: t("tvl"), color: "var(--ocean)", values: days.map((d) => toUsdt(d.tvl)) }]} />
+            <Chart title={t("depositors")} unit={t("wallets")} dates={dates} kind="line" series={[{ label: t("depositors"), color: "#10b981", values: days.map((d) => d.depositors) }]} />
             <Chart
-              title="Net flows"
+              title={t("netFlows")}
               unit="USDT0"
               dates={dates}
               kind="bars"
               series={[
-                { label: "Deposits", color: "#10b981", values: days.map((d) => toUsdt(d.deposits)) },
-                { label: "Withdrawals", color: "var(--ocean)", values: days.map((d) => toUsdt(d.withdrawals)) },
+                { label: t("deposits"), color: "#10b981", values: days.map((d) => toUsdt(d.deposits)) },
+                { label: t("withdrawals"), color: "var(--ocean)", values: days.map((d) => toUsdt(d.withdrawals)) },
               ]}
             />
             <Chart
-              title="Fees"
+              title={t("fees")}
               unit="USDT0"
               dates={dates}
               kind="bars"
               series={[
-                { label: "Accrued", color: "#10b981", values: days.map((d) => toUsdt(d.feesAccrued)) },
-                { label: "Claimed", color: "var(--ocean)", values: days.map((d) => toUsdt(d.feesClaimed)) },
+                { label: t("accrued"), color: "#10b981", values: days.map((d) => toUsdt(d.feesAccrued)) },
+                { label: t("claimed"), color: "var(--ocean)", values: days.map((d) => toUsdt(d.feesClaimed)) },
               ]}
             />
           </div>
           <details className="mt-4">
-            <summary className="label cursor-pointer text-[15px] uppercase">Data table ({days.length} days)</summary>
+            <summary className="label cursor-pointer text-[15px] uppercase">{t("table", { count: days.length })}</summary>
             <div className="mt-3 max-h-96 overflow-auto rounded border-2 border-ink">
               <table className="tabular w-full min-w-[720px] text-left text-[12px]">
-                <caption className="sr-only">Daily vault history in UTC. Amounts in USDT0.</caption>
+                <caption className="sr-only">{t("tableCaption")}</caption>
                 <thead className="sticky top-0 bg-surface-2">
                   <tr>
-                    {["Date (UTC)", "TVL", "Depositors", "Deposits", "Withdrawals", "Net flow", "Fees accrued", "Fees claimed", "TVL source"].map((h) => (
+                    {(["date", "tvl", "depositors", "deposits", "withdrawals", "netFlow", "feesAccrued", "feesClaimed", "tvlSource"] as const).map((h) => (
                       <th key={h} scope="col" className="px-3 py-2 font-semibold">
-                        {h}
+                        {t(h)}
                       </th>
                     ))}
                   </tr>
@@ -258,16 +276,16 @@ export function History() {
                   {[...days].reverse().map((d) => (
                     <tr key={d.date} className="border-t border-line">
                       <th scope="row" className="px-3 py-1.5 font-medium">
-                        {d.date}
+                        {format.day(d.date)}
                       </th>
-                      <td className="px-3 py-1.5">{stroops(d.tvl) || "n/a"}</td>
-                      <td className="px-3 py-1.5">{d.depositors}</td>
-                      <td className="px-3 py-1.5">{stroops(d.deposits)}</td>
-                      <td className="px-3 py-1.5">{stroops(d.withdrawals)}</td>
-                      <td className="px-3 py-1.5">{stroops(d.netFlow)}</td>
-                      <td className="px-3 py-1.5">{stroops(d.feesAccrued) || "n/a"}</td>
-                      <td className="px-3 py-1.5">{stroops(d.feesClaimed) || "n/a"}</td>
-                      <td className="px-3 py-1.5">{d.tvlSource}</td>
+                      <td className="px-3 py-1.5">{exact(d.tvl)}</td>
+                      <td className="px-3 py-1.5">{format.int(d.depositors)}</td>
+                      <td className="px-3 py-1.5">{exact(d.deposits)}</td>
+                      <td className="px-3 py-1.5">{exact(d.withdrawals)}</td>
+                      <td className="px-3 py-1.5">{exact(d.netFlow)}</td>
+                      <td className="px-3 py-1.5">{exact(d.feesAccrued)}</td>
+                      <td className="px-3 py-1.5">{exact(d.feesClaimed)}</td>
+                      <td className="px-3 py-1.5">{t(TVL_SOURCE[d.tvlSource])}</td>
                     </tr>
                   ))}
                 </tbody>

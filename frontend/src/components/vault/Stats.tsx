@@ -1,10 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useApiFailure, useFormat } from "@/i18n/useFormat";
 import { Card, Skeleton, Stat } from "@/components/ui/Card";
 import { DegradedCard } from "@/components/ui/Degraded";
 import type { PositionSummary, VaultState } from "@/lib/api";
-import { apiFailureMessage } from "@/lib/apiMessage";
-import { formatAmount } from "@/lib/format";
 import { useAccruing } from "./hooks";
 
 const ONE = 10_000_000n;
@@ -30,15 +30,18 @@ export function Stats({
   error?: Error;
   onRetry?: () => void;
 }) {
+  const t = useTranslations("stats");
+  const format = useFormat();
+  const apiFailure = useApiFailure();
   const apr = vault?.netAprBps ?? 0;
   const price = useAccruing(vault ? BigInt(vault.sharePrice) : null, apr, vault?.updatedAt);
 
   if (failed && !vault) {
     return (
       <DegradedCard
-        heading="Vault stats"
-        title="Stats unavailable"
-        message={apiFailureMessage(error, "Could not load vault stats.")}
+        heading={t("heading")}
+        title={t("unavailable")}
+        message={apiFailure(error, t("failed"))}
         onRetry={() => onRetry?.()}
       />
     );
@@ -50,16 +53,16 @@ export function Stats({
       <Card className="p-6 sm:p-7">
         <div className="grid grid-cols-2 gap-6 lg:grid-cols-3">
           <Stat
-            label="Vault total"
-            value={vault ? formatAmount(vault.totalAssets, 2) : <Skeleton className="h-8 w-28" />}
+            label={t("vaultTotal")}
+            value={vault ? format.amount(vault.totalAssets, 2) : <Skeleton className="h-8 w-28" />}
           />
-          <Stat label="Net APY" value={vault ? `${(apr / 100).toFixed(2)}%` : <Skeleton className="h-8 w-20" />} />
+          <Stat label={t("netApy")} value={vault ? format.pct(apr / 100) : <Skeleton className="h-8 w-20" />} />
           <Stat
-            label="1 nUSDT0 ="
-            value={price !== null ? formatAmount(price, 7, 7) : <Skeleton className="h-8 w-32" />}
+            label={t("sharePrice")}
+            value={price !== null ? format.amount(price, 7, 7) : <Skeleton className="h-8 w-32" />}
           />
         </div>
-        <p className="mt-5 text-[14px] text-muted">Connect a wallet to see your balance and earnings.</p>
+        <p className="mt-5 text-[14px] text-muted">{t("connectHint")}</p>
       </Card>
     );
   }
@@ -79,68 +82,67 @@ export function Stats({
     <Card className="p-6 sm:p-7">
       <div className="grid gap-6 sm:grid-cols-[1.3fr_1fr_1fr]">
         <Stat
-          label="Your balance"
+          label={t("balance")}
           value={
             value !== null ? (
               <span className="text-clown">
-                {formatAmount(value, 7, 7)} <span className="text-[16px] text-muted">USDT0</span>
+                {format.amount(value, 7, 7)} <span className="text-[16px] text-muted">USDT0</span>
               </span>
             ) : (
               <Skeleton className="h-8 w-40" />
             )
           }
-          info="What your nUSDT0 is worth right now, growing live. You can withdraw it all at any time."
+          info={t("balanceInfo")}
         />
         <Stat
-          label="Earned to date"
+          label={t("earned")}
           value={
             earned !== null ? (
               <span className={earned >= 0n ? "text-emerald-600" : "text-red-600"}>
                 {earned >= 0n ? "+" : ""}
-                {formatAmount(earned, 7)}
+                {format.amount(earned, 7)}
                 {earnedPct !== null && (
                   <span className="ml-2 text-[15px]">
-                    ({earnedPct >= 0 ? "+" : ""}
-                    {earnedPct.toFixed(5)}%)
+                    ({format.signedPct(earnedPct, 5)})
                   </span>
                 )}
               </span>
             ) : shares > 0n || (summary?.events && summary.events.length > 0) ? (
-              <span className="text-[16px] text-muted">Updating…</span>
+              <span className="text-[16px] text-muted">{t("updating")}</span>
             ) : (
               "—"
             )
           }
-          info="Realized yield from withdrawals plus unrealized yield on shares you still hold, using average cost basis."
+          info={t("earnedInfo")}
         />
         <Stat
-          label="You hold"
+          label={t("hold")}
           value={
             <>
-              {formatAmount(shares, 4)} <span className="text-[16px] text-muted">nUSDT0</span>
+              {format.amount(shares, 4)} <span className="text-[16px] text-muted">nUSDT0</span>
             </>
           }
           infoAlign="right"
-          info="Your share of the vault. The count stays the same; each nUSDT0 is worth more USDT0 over time."
+          info={t("holdInfo")}
         />
       </div>
       {realized !== null && unrealized !== null && (realized !== 0n || unrealized !== 0n || earned !== 0n) && (
         <p className="tabular mt-4 text-[13px] text-muted">
-          Realized{" "}
+          {t("realized")}{" "}
           <span className={realized >= 0n ? "text-emerald-600" : "text-red-600"}>
             {realized >= 0n ? "+" : ""}
-            {formatAmount(realized, 7)}
+            {format.amount(realized, 7)}
           </span>
           {" · "}
-          Unrealized{" "}
+          {t("unrealized")}{" "}
           <span className={unrealized >= 0n ? "text-emerald-600" : "text-red-600"}>
             {unrealized >= 0n ? "+" : ""}
-            {formatAmount(unrealized, 7)}
+            {format.amount(unrealized, 7)}
           </span>
           {summary && (
             <>
               {" · "}
-              Cost basis <span className="text-ink">{formatAmount(summary.costBasis, 2)}</span> USDT0
+              {t("costBasis")} <span className="text-ink">{format.amount(summary.costBasis, 2)}</span> USDT0
             </>
           )}
         </p>

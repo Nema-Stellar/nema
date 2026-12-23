@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/i18n/useFormat";
 import { motion, type Transition, useReducedMotion } from "motion/react";
 import { NemaSquidArt } from "@/components/illustrations/NemaSquid";
 import { CountUp } from "@/components/motion/CountUp";
@@ -153,19 +155,20 @@ export function StepWithdrawArt() {
   );
 }
 
-const asUsdt0 = (n: number) => n.toFixed(2);
-
 /** "Your count stays, its value grows": 100 nUSDT0 counting up over a year. */
 export function ValueGrowth() {
+  const t = useTranslations("how");
+  const format = useFormat();
+  const asUsdt0 = (n: number) => format.decimal(n, 2);
   return (
     <div className="rounded-[6px] border-2 border-paper/25 p-5 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="label text-[13px] text-paper/50">You hold</div>
+          <div className="label text-[13px] text-paper/50">{t("youHold")}</div>
           <div className="tabular font-display text-[30px] leading-none sm:text-[38px]">100 nUSDT0</div>
         </div>
         <div className="text-right">
-          <div className="label text-[13px] text-paper/50">Worth</div>
+          <div className="label text-[13px] text-paper/50">{t("worth")}</div>
           <div className="tabular font-display text-[30px] leading-none text-clown sm:text-[38px]">
             <CountUp from={100} value={100.6} format={asUsdt0} duration={2.6} />
           </div>
@@ -181,8 +184,8 @@ export function ValueGrowth() {
         />
       </div>
       <div className="label mt-2 flex justify-between text-[13px] text-paper/50">
-        <span>Day 0 · 100.00</span>
-        <span>Month 12 · 100.60</span>
+        <span>{t("day", { day: 0 })} · {asUsdt0(100)}</span>
+        <span>{t("month", { month: 12 })} · {asUsdt0(100.6)}</span>
       </div>
     </div>
   );

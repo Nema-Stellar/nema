@@ -420,3 +420,8 @@ body {
     transition: none;
   }
 }
+
+/* The Latin display face lacks Turkish letters; see app/layout.tsx. */
+html[lang="tr"] {
+  --font-comic: var(--font-comic-tr);
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/i18n/useFormat";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Caps } from "@/components/ui/Caps";
@@ -7,7 +9,7 @@ import { Card, InfoTip } from "@/components/ui/Card";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { config, explorer } from "@/lib/config";
-import { formatAmount, parseAmount } from "@/lib/format";
+import { amountInput, parseAmount } from "@/lib/format";
 import {
   buildDeposit,
   buildWithdraw,
@@ -16,7 +18,7 @@ import {
   submitSoroban,
   type AccountStatus,
 } from "@/lib/stellar";
-import { useTx, type TxPhase } from "./hooks";
+import { useTx } from "./hooks";
 import { TentacleGrip } from "@/components/illustrations/TentacleGrip";
 import { Onboarding } from "./Onboarding";
 import { VaultScene } from "./VaultScene";
@@ -24,17 +26,10 @@ import { WithdrawPreview, type WithdrawPreviewState } from "./WithdrawPreview";
 
 type Mode = "deposit" | "withdraw";
 
-const PHASE_LABEL: Partial<Record<TxPhase, string>> = {
-  building: "Preparing…",
-  signing: "Confirm in wallet…",
-  submitting: "Sending…",
-};
-
 const PERCENTS = [25, 50, 75, 100] as const;
 
 /** `pct`% of `balance`; 100% is the exact balance, with no rounding dust left behind. */
 const fraction = (balance: bigint, pct: number) => (pct === 100 ? balance : (balance * BigInt(pct)) / 100n);
-const toInput = (stroops: bigint) => formatAmount(stroops, 7).replace(/,/g, "");
 
 export function ActionCard({
   status,
@@ -53,6 +48,10 @@ export function ActionCard({
   strategyNames?: Record<string, string>;
   onSettled: () => Promise<void>;
 }) {
+  const t = useTranslations("action");
+  const c = useTranslations("common");
+  const txErrors = useTranslations("txErrors");
+  const format = useFormat();
   const { address, sign, wrongNetwork } = useWallet();
   const [mode, setMode] = useState<Mode>("deposit");
   const [input, setInput] = useState("");
@@ -60,7 +59,7 @@ export function ActionCard({
   const [breakdown, setBreakdown] = useState<{ key: string; state: WithdrawPreviewState } | null>(null);
   const tx = useTx();
 
-  const amount = parseAmount(input);
+  const amount = parseAmount(input, format.locale);
   const quoteKey = `${mode}:${amount}`;
   const preview = quote?.key === quoteKey ? quote.value : null;
   const balance = mode === "deposit" ? (status?.usdt0 ?? 0n) : (status?.nusdt0 ?? 0n);
@@ -108,15 +107,15 @@ export function ActionCard({
   const needsSetup = status && (!ready || (status.usdt0 === 0n && status.nusdt0 === 0n));
 
   let problem: string | null = null;
-  if (wrongNetwork) problem = `Switch wallet to ${config.network === "testnet" ? "Testnet" : "Mainnet"}`;
-  else if (input && amount === null) problem = "Enter a valid amount";
-  else if (amount && amount > balance) problem = `Not enough ${inSymbol}`;
+  if (wrongNetwork) problem = t("switchWallet", { network: c(config.network === "testnet" ? "testnet" : "mainnet") });
+  else if (input && amount === null) problem = t("invalidAmount");
+  else if (amount && amount > balance) problem = t("notEnough", { symbol: inSymbol });
   else if (depositsBlocked)
     problem = paused
-      ? "Deposits are paused"
+      ? t("paused")
       : impaired
-        ? "Deposits closed: a strategy isn't answering"
-        : "Deposits on hold: peg guard tripped";
+        ? t("strategyDown")
+        : t("guardTripped");
 
   async function submit() {
     if (!address || !amount) return;
@@ -151,14 +150,14 @@ export function ActionCard({
               mode === m ? "bg-navy text-paper" : "bg-surface text-muted hover:text-ink"
             }`}
           >
-            {m}
+            {t(m)}
           </button>
         ))}
       </div>
 
       {!address ? (
         <div className="flex flex-col items-center py-8 text-center">
-          <p className="max-w-[16rem] text-[15px] text-muted">Connect a Stellar wallet to deposit or withdraw.</p>
+          <p className="max-w-[16rem] text-[15px] text-muted">{t("connectHint")}</p>
           <div className="mt-5">
             <ConnectButton size="lg" variant="primary" />
           </div>
@@ -169,8 +168,8 @@ export function ActionCard({
 
           <div className="rounded-[4px] border-2 border-ink bg-paper p-4 focus-within:border-ocean">
             <div className="flex items-center justify-between text-[13px] text-muted">
-              <span>{mode === "deposit" ? "You deposit" : "You return"}</span>
-              <span className="tabular">Balance {formatAmount(balance, 4)}</span>
+              <span>{mode === "deposit" ? t("youDeposit") : t("youReturn")}</span>
+              <span className="tabular">{t("balance", { amount: format.amount(balance, 4) })}</span>
             </div>
             <div className="mt-2 flex items-center gap-3">
               <input
@@ -179,7 +178,7 @@ export function ActionCard({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 className="tabular w-full min-w-0 bg-transparent text-[36px] font-semibold tracking-[-0.03em] outline-none placeholder:text-muted/50"
-                aria-label={`Amount of ${inSymbol}`}
+                aria-label={t("amountLabel", { symbol: inSymbol })}
               />
               <span className="label shrink-0 rounded-[3px] bg-navy px-3 py-1 text-[16px] text-paper">
                 <Caps>{inSymbol}</Caps>
@@ -196,21 +195,21 @@ export function ActionCard({
                   key={pct}
                   type="button"
                   disabled={balance <= 0n}
-                  onClick={() => setInput(toInput(value))}
+                  onClick={() => setInput(amountInput(value, format.locale))}
                   className={`label h-9 rounded-[3px] border-2 border-ink text-[15px] transition disabled:opacity-40 ${
                     active ? "bg-navy text-paper" : "bg-paper hover:bg-surface-2"
                   }`}
                 >
-                  {pct === 100 ? "Max" : `${pct}%`}
+                  {pct === 100 ? t("max") : format.pct(pct, 0)}
                 </button>
               );
             })}
           </div>
 
           <div className="flex items-center justify-between px-1 text-[14px]">
-            <span className="text-muted">You receive</span>
+            <span className="text-muted">{t("youReceive")}</span>
             <span className="tabular font-semibold">
-              {preview !== null ? `≈ ${formatAmount(preview, 4)}` : "—"} {outSymbol}
+              {preview !== null ? `≈ ${format.amount(preview, 4)}` : "—"} {outSymbol}
             </span>
           </div>
 
@@ -224,30 +223,30 @@ export function ActionCard({
               disabled={!amount || amount <= 0n || !!problem || !ready || tx.busy}
               onClick={submit}
             >
-              {PHASE_LABEL[tx.phase] ?? problem ?? (mode === "deposit" ? "Deposit" : "Withdraw")}
+              {tx.phase === "building" || tx.phase === "signing" || tx.phase === "submitting" ? t(tx.phase) : (problem ?? t(mode))}
             </Button>
           </TentacleGrip>
 
           {tx.phase === "done" && tx.hash && (
             <p className="text-center text-[13px] text-emerald-600 dark:text-emerald-400">
-              Done.{" "}
+              {t("done")}{" "}
               <a href={explorer.tx(tx.hash)} target="_blank" rel="noreferrer" className="underline">
-                View transaction
+                {t("viewTx")}
               </a>
             </p>
           )}
           {tx.error && (
             <p role="alert" className="text-center text-[13px] text-red-500">
-              {tx.error}
+              {txErrors(tx.error)}
             </p>
           )}
 
           <p className="flex items-center justify-center gap-1.5 text-[12px] text-muted">
-            Withdrawals stay open at all times.
+            {t("alwaysOpen")}
             <InfoTip align="right">
               {mode === "deposit"
-                ? "You get nUSDT0 at today's share price. If the price moves more than 0.5% before your transaction lands, it is cancelled and nothing is spent."
-                : "Small withdrawals are paid instantly from the vault's 5% buffer; larger ones are pulled back from the strategy in the same transaction. Pausing never blocks withdrawals."}
+                ? t("depositInfo")
+                : t("withdrawInfo")}
             </InfoTip>
           </p>
         </div>

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Networks } from "@creit.tech/stellar-wallets-kit/types";
 import { config } from "@/lib/config";
 import { e2eMocksEnabled } from "@/lib/e2e";
+import { UserError } from "@/lib/userError";
 
 type Kit = typeof import("@creit.tech/stellar-wallets-kit/sdk").StellarWalletsKit;
 
@@ -136,7 +137,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const sign = useCallback(
     async (xdr: string) => {
       const kit = kitRef.current;
-      if (!kit || !address) throw new Error("Connect a wallet first");
+      if (!kit || !address) throw new UserError("connectFirst");
       const { signedTxXdr } = await kit.signTransaction(xdr, { networkPassphrase: config.networkPassphrase, address });
       return signedTxXdr;
     },
@@ -145,7 +146,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const signMessage = useCallback(async (message: string) => {
     const kit = kitRef.current;
-    if (!kit || !address) throw new Error("Connect a wallet first");
+    if (!kit || !address) throw new UserError("connectFirst");
     const { signedMessage } = await kit.signMessage(message, { networkPassphrase: config.networkPassphrase, address });
     return signedMessage;
   }, [address]);

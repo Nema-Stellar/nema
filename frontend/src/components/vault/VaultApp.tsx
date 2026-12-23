@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Card";
@@ -15,13 +16,14 @@ import { PriceChart } from "./PriceChart";
 import { Stats } from "./Stats";
 
 const GUARD_BADGE = {
-  Healthy: { tone: "good", label: "Peg guard: healthy" },
-  Disabled: { tone: "neutral", label: "Peg guard: off" },
-  Depegged: { tone: "bad", label: "Peg guard: depeg detected" },
-  Stale: { tone: "bad", label: "Peg guard: price stale" },
+  Healthy: { tone: "good", label: "guardHealthy" },
+  Disabled: { tone: "neutral", label: "guardDisabled" },
+  Depegged: { tone: "bad", label: "guardDepegged" },
+  Stale: { tone: "bad", label: "guardStale" },
 } as const;
 
 export function VaultApp() {
+  const t = useTranslations("vault");
   const { address } = useWallet();
   const vault = useApi<VaultState>("/api/vault", 30_000);
   const account = useAccount(address);
@@ -95,13 +97,13 @@ export function VaultApp() {
 
   return (
     <>
-      <PageHeader kicker="Deposit USDT0 · receive nUSDT0 · earn from XOXNO" title="The Vault">
+      <PageHeader kicker={t("kicker")} title={t("title")}>
         {/* Only surfaces when something needs the user's attention. */}
         {(guardTripped || state?.paused || impaired) && (
           <div className="flex flex-wrap gap-2">
-            {impaired && <Badge tone="bad">Strategy not answering · withdrawals open, deposits closed</Badge>}
-            {guardTripped && guard && <Badge tone={guard.tone}>{guard.label}</Badge>}
-            {state?.paused && <Badge tone="bad">Deposits paused</Badge>}
+            {impaired && <Badge tone="bad">{t("strategyDown")}</Badge>}
+            {guardTripped && guard && <Badge tone={guard.tone}>{t(guard.label)}</Badge>}
+            {state?.paused && <Badge tone="bad">{t("depositsPaused")}</Badge>}
           </div>
         )}
       </PageHeader>
@@ -124,8 +126,7 @@ export function VaultApp() {
 
         {address && summary.data?.historyIncomplete && !outOfSync && (
           <p className="mt-4 rounded-2xl border-2 border-ink/15 bg-paper px-4 py-3 text-[14px] text-muted">
-            Position history looks incomplete for this wallet. Cost basis and earned-to-date may be wrong until the
-            indexer backfills missing events (RPC only keeps a short window).
+            {t("historyIncomplete")}
           </p>
         )}
 

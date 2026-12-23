@@ -1,78 +1,65 @@
+import { useLocale, useTranslations } from "next-intl";
 import { History } from "@/components/transparency/History";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeeperHealth } from "@/components/transparency/KeeperHealth";
 import { Badge, Card } from "@/components/ui/Card";
 import { config, explorer } from "@/lib/config";
-import { pages } from "@/lib/seo";
+import { formatPct } from "@/lib/format";
+import { localizedMetadata } from "@/i18n/metadata";
 
-export const metadata = pages.transparency;
+export const generateMetadata = () => localizedMetadata("transparency");
 
-
-const adminCan = [
-  "Pause new deposits",
-  "Set allocation targets, up to each strategy's cap",
-  "Lower a strategy's cap (never raise it)",
-  "Propose a new strategy, live only after the timelock",
-  "Configure the peg guard",
-  "Change the fee, never above 20% of profit",
-];
-
-const adminCannot = [
-  "Move user funds to any address",
-  "Block or delay withdrawals",
-  "Mint nUSDT0 outside of deposits",
-  "Add a strategy without waiting out the timelock",
-  "Upgrade the vault code (it is immutable)",
-];
-
+const adminCan = ["can1", "can2", "can3", "can4", "can5", "can6"] as const;
+const adminCannot = ["cannot1", "cannot2", "cannot3", "cannot4", "cannot5"] as const;
 const safeguards = [
-  ["First-depositor attack", "Virtual share offset plus 1,000 shares locked forever on the first deposit"],
-  ["Rounding", "Every conversion rounds in the vault's favor; users are never overpaid"],
-  ["Fair fees", "Fees accrue before every deposit and withdrawal, only on profit above the high-water mark"],
-  ["Resource limits", "Rebalancing moves one strategy per transaction"],
-  ["State archival", "Every call extends contract TTL; the keeper bumps it daily"],
-  ["Slippage", "Deposits and withdrawals carry user-set minimums (0.5% in this UI)"],
-];
+  ["attackTitle", "attackBody"],
+  ["roundingTitle", "roundingBody"],
+  ["feesTitle", "feesBody"],
+  ["resourcesTitle", "resourcesBody"],
+  ["archivalTitle", "archivalBody"],
+  ["slippageTitle", "slippageBody"],
+] as const;
 
 export default function TransparencyPage() {
+  const t = useTranslations("transparency");
+  const locale = useLocale();
+  const pct = (bps: number) => formatPct(bps / 100, 2, locale, 0);
   const testnet = config.network === "testnet";
   const contracts = [
-    { name: "Nema Vault", id: config.contracts.vault, note: "Holds deposits, mints and burns nUSDT0" },
-    { name: "XOXNO Strategy", id: config.contracts.strategyXoxno, note: "Supplies USDT0 to the lending controller" },
+    { name: t("vaultName"), id: config.contracts.vault, note: t("vaultNote") },
+    { name: t("xoxnoName"), id: config.contracts.strategyXoxno, note: t("xoxnoNote") },
     ...(config.contracts.strategyAquarius
-      ? [{ name: "Aquarius Strategy", id: config.contracts.strategyAquarius, note: "Single-sided USDT0 liquidity on the Aquarius pool" }]
+      ? [{ name: t("aquariusName"), id: config.contracts.strategyAquarius, note: t("aquariusNote") }]
       : []),
     ...(config.contracts.aquariusPool
-      ? [{ name: "Aquarius pool", id: config.contracts.aquariusPool, note: testnet ? "Aquarius-compatible mock on testnet" : "USDT0/USDC AMM pool" }]
+      ? [{ name: t("poolName"), id: config.contracts.aquariusPool, note: testnet ? t("poolNoteTestnet") : t("poolNote") }]
       : []),
-    { name: "nUSDT0 (SAC)", id: config.assets.nusdt0.contract, note: "Admin is the vault; issuer key disabled" },
-    { name: "USDT0 (SAC)", id: config.assets.usdt0.contract, note: testnet ? "Mock on testnet" : "USDT0 asset" },
-    { name: "Lending market", id: config.contracts.lending, note: testnet ? "XOXNO-compatible mock on testnet" : "XOXNO lending controller" },
-    { name: "Price oracle", id: config.contracts.oracle, note: testnet ? "SEP-40 mock on testnet" : "SEP-40 oracle" },
+    { name: "nUSDT0 (SAC)", id: config.assets.nusdt0.contract, note: t("nusdt0Note") },
+    { name: "USDT0 (SAC)", id: config.assets.usdt0.contract, note: testnet ? t("usdt0NoteTestnet") : t("usdt0Note") },
+    { name: t("lendingName"), id: config.contracts.lending, note: testnet ? t("lendingNoteTestnet") : t("lendingNote") },
+    { name: t("oracleName"), id: config.contracts.oracle, note: testnet ? t("oracleNoteTestnet") : t("oracleNote") },
   ];
   return (
     <>
-      <PageHeader kicker="Everything on-chain, everything verifiable" title="Transparency">
+      <PageHeader kicker={t("kicker")} title={t("title")}>
         <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
-          What each contract is, who can do what, and how the vault defends your deposit.
+          {t("lead")}
         </p>
       </PageHeader>
       <div className="mx-auto max-w-5xl px-5 pb-24 pt-10 sm:px-8">
         {testnet && <Card className="!bg-clown p-6">
           <div className="flex items-center gap-2">
-            <Badge tone="neutral">Testnet demo</Badge>
+            <Badge tone="neutral">{t("demoBadge")}</Badge>
           </div>
           <p className="mt-3 text-[16px] leading-relaxed text-ink">
-            USDT0 exists only on mainnet, so this demo uses a mock USDT0 asset. XOXNO&apos;s testnet deployment is stood
-            in for by a mock market implementing the same controller interface, so the production strategy adapter runs
-            unchanged. Rates mirror XOXNO&apos;s live mainnet USDT0 rate.
+            {t("demoBody")}
           </p>
         </Card>}
 
         <History />
 
         <section className="mt-12">
-          <h2 className="font-display text-[30px] uppercase">Contracts</h2>
+          <h2 className="font-display text-[30px] uppercase">{t("contracts")}</h2>
           <Card className="mt-4 divide-y divide-line">
             {contracts.map((c) => (
               <a
@@ -96,23 +83,23 @@ export default function TransparencyPage() {
 
         <section className="mt-12 grid gap-4 sm:grid-cols-2">
           <Card className="p-6">
-            <h2 className="font-display text-[22px] uppercase">The admin can</h2>
+            <h2 className="font-display text-[22px] uppercase">{t("adminCan")}</h2>
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCan.map((item) => (
                 <li key={item} className="flex gap-2.5">
                   <span className="text-ocean">•</span>
-                  {item}
+                  {t(item)}
                 </li>
               ))}
             </ul>
           </Card>
           <Card className="p-6">
-            <h2 className="font-display text-[22px] uppercase">The admin cannot</h2>
+            <h2 className="font-display text-[22px] uppercase">{t("adminCannot")}</h2>
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCannot.map((item) => (
                 <li key={item} className="flex gap-2.5">
                   <span className="font-bold text-red-500">×</span>
-                  {item}
+                  {t(item)}
                 </li>
               ))}
             </ul>
@@ -120,13 +107,13 @@ export default function TransparencyPage() {
         </section>
 
         <section className="mt-12">
-          <h2 className="font-display text-[30px] uppercase">Parameters</h2>
+          <h2 className="font-display text-[30px] uppercase">{t("parameters")}</h2>
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
-              ["Performance fee", `${config.vault.feeBps / 100}% of profit`],
-              ["Idle buffer", `${config.vault.bufferBps / 100}%`],
-              ["XOXNO target", `${config.vault.targetBps / 100}%`],
-              ["Peg band", "±1% · 24h max age"],
+              [t("fee"), t("feeValue", { rate: pct(config.vault.feeBps) })],
+              [t("buffer"), pct(config.vault.bufferBps)],
+              [t("target"), pct(config.vault.targetBps)],
+              [t("pegBand"), t("pegBandValue")],
             ].map(([label, value]) => (
               <Card key={label} className="p-5">
                 <div className="text-[13px] text-muted">{label}</div>
@@ -137,12 +124,12 @@ export default function TransparencyPage() {
         </section>
 
         <section className="mt-12">
-          <h2 className="font-display text-[30px] uppercase">Safeguards in the contract</h2>
+          <h2 className="font-display text-[30px] uppercase">{t("safeguards")}</h2>
           <Card className="mt-4 divide-y divide-line">
             {safeguards.map(([title, body]) => (
               <div key={title} className="grid gap-1 p-5 sm:grid-cols-[200px_1fr] sm:gap-4">
-                <div className="text-[15px] font-semibold">{title}</div>
-                <div className="text-[15px] text-muted">{body}</div>
+                <div className="text-[15px] font-semibold">{t(title)}</div>
+                <div className="text-[15px] text-muted">{t(body)}</div>
               </div>
             ))}
           </Card>

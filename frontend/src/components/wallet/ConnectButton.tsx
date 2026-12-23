@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { shortAddress } from "@/lib/format";
@@ -12,6 +13,7 @@ export function ConnectButton({
   size?: "md" | "lg";
   variant?: "primary" | "secondary" | "ghost";
 }) {
+  const t = useTranslations("wallet");
   const { address, ready, connect, disconnect } = useWallet();
   // The navbar size stays on one line on small phones.
   const compact = size === "md" ? "whitespace-nowrap max-sm:!h-9 max-sm:!px-3 max-sm:!text-[13px]" : "";
@@ -29,11 +31,11 @@ export function ConnectButton({
       >
         {size === "md" ? (
           <>
-            <span className="max-[419px]:hidden">Connect wallet</span>
-            <span className="min-[420px]:hidden">Connect</span>
+            <span className="max-[419px]:hidden">{t("connect")}</span>
+            <span className="min-[420px]:hidden">{t("connectShort")}</span>
           </>
         ) : (
-          "Connect wallet"
+          t("connect")
         )}
       </Button>
     );
@@ -62,7 +64,7 @@ export function ConnectButton({
               setOpen(false);
             }}
           >
-            Copy address
+            {t("copyAddress")}
           </button>
           <button
             className="label w-full rounded px-3 py-2 text-left text-[16px] text-red-600 hover:bg-surface-2"
@@ -71,7 +73,7 @@ export function ConnectButton({
               setOpen(false);
             }}
           >
-            Disconnect
+            {t("disconnect")}
           </button>
         </div>
       )}

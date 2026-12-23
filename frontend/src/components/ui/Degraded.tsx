@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -13,13 +14,14 @@ export function Degraded({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations("common");
   return (
     <div role="alert" className="rounded-[4px] border-2 border-dashed border-ink/40 bg-paper p-4">
       <p className="label text-[16px] text-ink">{title}</p>
       <p className="mt-1 text-[14px] text-muted">{message}</p>
       <div className="mt-3">
         <Button type="button" variant="secondary" onClick={onRetry}>
-          Retry
+          {t("retry")}
         </Button>
       </div>
     </div>
