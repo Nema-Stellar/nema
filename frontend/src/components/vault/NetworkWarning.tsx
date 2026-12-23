@@ -1,17 +1,20 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { config } from "@/lib/config";
 
-const NETWORK_NAMES: Record<string, string> = { PUBLIC: "Mainnet", TESTNET: "Testnet", FUTURENET: "Futurenet" };
-
 /** Shown while the connected wallet is on a different network than the vault. */
 export function NetworkWarning() {
-  const ours = config.network === "testnet" ? "Testnet" : "Mainnet";
+  const t = useTranslations("network");
+  const c = useTranslations("common");
+  const ours = c(config.network === "testnet" ? "testnet" : "mainnet");
   const { wrongNetwork, walletNetwork, checkNetwork } = useWallet();
   if (!wrongNetwork) return null;
-  const theirs = (walletNetwork && NETWORK_NAMES[walletNetwork.toUpperCase()]) ?? walletNetwork ?? "another network";
+  const reported = walletNetwork?.toUpperCase();
+  const theirs =
+    reported === "PUBLIC" ? c("mainnet") : reported === "TESTNET" ? c("testnet") : (walletNetwork ?? t("another"));
 
   return (
     <div
@@ -20,16 +23,16 @@ export function NetworkWarning() {
     >
       <div className="min-w-0 flex-1">
         <div className="font-display text-[22px] uppercase leading-tight sm:text-[26px]">
-          Switch from {theirs} to {ours}
+          {t("title", { theirs, ours })}
         </div>
         <p className="mt-2 text-[15px] leading-snug">
-          Your wallet is on {theirs}. Nema runs on Stellar {ours}, so nothing can be signed until you switch.
+          {t("body", { theirs, ours })}
           <br />
-          <span className="font-semibold">Freighter:</span> Settings → Network → {ours}.
+          {t.rich("freighter", { ours, b: (chunks) => <span className="font-semibold">{chunks}</span> })}
         </p>
       </div>
       <Button variant="secondary" className="shrink-0 self-start sm:self-center" onClick={() => checkNetwork()}>
-        I switched
+        {t("switched")}
       </Button>
     </div>
   );

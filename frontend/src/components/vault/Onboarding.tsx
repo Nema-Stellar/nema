@@ -1,12 +1,13 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { config } from "@/lib/config";
 import { allowsMockControls } from "@/config/network.mts";
 import { api } from "@/lib/api";
-import { buildTrustlines, fundWithFriendbot, readableError, submitClassic, type AccountStatus } from "@/lib/stellar";
+import { buildTrustlines, errorKey, fundWithFriendbot, submitClassic, type AccountStatus } from "@/lib/stellar";
 
 type StepId = "fund" | "trust" | "faucet";
 
@@ -15,6 +16,9 @@ type StepId = "fund" | "trust" | "faucet";
  * signature, then grab mock USDT0 from the faucet.
  */
 export function Onboarding({ status, onChange }: { status: AccountStatus; onChange: () => Promise<void> }) {
+  const t = useTranslations("onboarding");
+  const tx = useTranslations("txErrors");
+  const locale = useLocale();
   const { address, sign } = useWallet();
   const [busy, setBusy] = useState<StepId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,29 +29,29 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
   const steps: { id: StepId; title: string; body: string; done: boolean; action: string }[] = [
     {
       id: "fund",
-      title: "Activate testnet account",
-      body: "Free test XLM from Friendbot pays the fees.",
+      title: t("fundTitle"),
+      body: t("fundBody"),
       done: status.exists,
-      action: "Fund",
+      action: t("fundAction"),
     },
     {
       id: "trust",
-      title: "Enable USDT0 and nUSDT0",
-      body: "One signature adds both assets to your wallet.",
+      title: t("trustTitle"),
+      body: t("trustBody"),
       done: trustDone,
-      action: "Enable",
+      action: t("trustAction"),
     },
     {
       id: "faucet",
-      title: "Get 1,000 test USDT0",
-      body: "Mock USDT0: real USDT0 is mainnet only.",
+      title: t("faucetTitle"),
+      body: t("faucetBody"),
       done: status.usdt0 > 0n || status.nusdt0 > 0n,
-      action: "Get",
+      action: t("faucetAction"),
     },
   ];
   const availableSteps = steps.filter(step => step.id === "trust" || (step.id === "fund" && testnet) || (step.id === "faucet" && mockFaucet));
   const current = availableSteps.find(step => !step.done)?.id;
-  if (!testnet && !status.exists) return <p>Activate your Stellar account before adding trustlines.</p>;
+  if (!testnet && !status.exists) return <p>{t("activateFirst")}</p>;
   if (!current && !testnet) return null;
 
   async function act(id: StepId) {
@@ -60,7 +64,9 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
       if (id === "faucet") await api("/api/faucet", { method: "POST", body: JSON.stringify({ address }) });
       await onChange();
     } catch (err) {
-      setError(err instanceof Error && id === "faucet" ? err.message : readableError(err));
+      if (id !== "faucet") setError(tx(errorKey(err)));
+      // The faucet explains itself (cooldown, limits), but only in English.
+      else setError((locale === "en" && err instanceof Error && err.message) || tx("faucetFailed"));
     } finally {
       setBusy(null);
     }
@@ -68,7 +74,7 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
 
   return (
     <div className="rounded-[4px] border-2 border-dashed border-ink/40 p-4">
-      <div className="label text-[16px] text-clown-deep">{testnet ? "Testnet setup" : "Set up trustlines"}</div>
+      <div className="label text-[16px] text-clown-deep">{testnet ? t("testnetSetup") : t("trustlineSetup")}</div>
       <ol className="mt-3 space-y-3">
         {availableSteps.map((step, i) => (
           <li key={step.id} className="flex items-center gap-3">

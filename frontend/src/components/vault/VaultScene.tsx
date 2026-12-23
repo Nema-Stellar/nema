@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, type Transition, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { NemaSquidArt } from "@/components/illustrations/NemaSquid";
@@ -162,6 +163,7 @@ export function VaultScene({
   phase: TxPhase;
   celebrate: string | null;
 }) {
+  const t = useTranslations("scene");
   const reduced = useReducedMotion();
   const busy = phase === "building" || phase === "signing" || phase === "submitting";
   const done = phase === "done" && celebrate !== null;
@@ -174,9 +176,7 @@ export function VaultScene({
       viewBox="0 0 400 190"
       className={`block w-full ${done ? "squid-celebrate" : ""}`}
       role="img"
-      aria-label={
-        mode === "deposit" ? "Coins going into the Nema treasure chest" : "Coins coming out of the Nema treasure chest"
-      }
+      aria-label={t(mode)}
     >
       <defs>
         <linearGradient id="scene-water" x1="0" y1="0" x2="0" y2="1">

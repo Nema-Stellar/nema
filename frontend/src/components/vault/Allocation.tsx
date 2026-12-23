@@ -1,11 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useApiFailure, useFormat } from "@/i18n/useFormat";
 import { Badge, Card, Skeleton } from "@/components/ui/Card";
 import { DegradedCard } from "@/components/ui/Degraded";
 import type { VaultState } from "@/lib/api";
-import { apiFailureMessage } from "@/lib/apiMessage";
 import { config } from "@/lib/config";
-import { formatAmount } from "@/lib/format";
 
 /** Where the vault's USDT0 sits right now, and what each slice earns. */
 export function Allocation({
@@ -19,12 +19,18 @@ export function Allocation({
   error?: Error;
   onRetry?: () => void;
 }) {
+  const t = useTranslations("allocation");
+  const c = useTranslations("common");
+  const format = useFormat();
+  const apiFailure = useApiFailure();
+  const bps = (value: number) => format.pct(value / 100, 2, 0);
+
   if (failed && !vault) {
     return (
       <DegradedCard
-        heading="Allocation"
-        title="Allocation unavailable"
-        message={apiFailureMessage(error, "Could not load allocation.")}
+        heading={t("heading")}
+        title={t("unavailable")}
+        message={apiFailure(error, t("failed"))}
         onRetry={() => onRetry?.()}
       />
     );
@@ -50,7 +56,7 @@ export function Allocation({
     ...vault.strategies.map((s) => ({
       key: s.address,
       name: s.name,
-      detail: `Target ${s.target_bps / 100}% · cap ${s.cap_bps / 100}%`,
+      detail: t("strategyDetail", { target: bps(s.target_bps), cap: bps(s.cap_bps) }),
       bps: s.allocationBps,
       amount: s.balance,
       apr: s.aprBps / 100,
@@ -60,7 +66,7 @@ export function Allocation({
       ? [{
           key: config.contracts.strategyAquarius!,
           name: "Aquarius USDT0/USDC LP",
-          detail: "Configured · waiting for vault activation",
+          detail: t("waiting"),
           bps: 0,
           amount: "0",
           apr: 0,
@@ -69,8 +75,8 @@ export function Allocation({
       : []),
     {
       key: "idle",
-      name: "Instant-withdrawal buffer",
-      detail: `Kept idle in the vault · target ${vault.bufferBps / 100}%`,
+      name: t("buffer"),
+      detail: t("bufferDetail", { target: bps(vault.bufferBps) }),
       bps: idleBps,
       amount: vault.idleAssets,
       apr: 0,
@@ -81,8 +87,8 @@ export function Allocation({
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-[22px] uppercase leading-tight">Allocation</h3>
-        <Badge tone="ocean">Gross {rows.reduce((a, r) => a + (r.apr * r.bps) / 10_000, 0).toFixed(2)}%</Badge>
+        <h3 className="font-display text-[22px] uppercase leading-tight">{t("heading")}</h3>
+        <Badge tone="ocean">{t("gross", { rate: format.pct(rows.reduce((a, r) => a + (r.apr * r.bps) / 10_000, 0)) })}</Badge>
       </div>
 
       <div className="mt-5 flex h-4 gap-0.5 overflow-hidden rounded-[3px] border-2 border-ink bg-surface-2">
@@ -100,9 +106,9 @@ export function Allocation({
               <div className="text-[12px] text-muted">{r.detail}</div>
             </div>
             <div className="tabular text-right">
-              <div className="text-[15px] font-semibold">{(r.bps / 100).toFixed(1)}%</div>
+              <div className="text-[15px] font-semibold">{format.pct(r.bps / 100, 1)}</div>
               <div className="text-[12px] text-muted">
-                {formatAmount(r.amount, 2)} · {r.apr.toFixed(2)}% APR
+                {format.amount(r.amount, 2)} · {format.pct(r.apr)} APR
               </div>
             </div>
           </li>
@@ -112,9 +118,9 @@ export function Allocation({
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-line" />
             <div className="min-w-0 flex-1">
               <div className="text-[15px] font-medium">Aquarius USDT0/USDC LP</div>
-              <div className="text-[12px] text-muted">Concentrated liquidity + AQUA rewards</div>
+              <div className="text-[12px] text-muted">{t("aquariusNext")}</div>
             </div>
-            <Badge tone="clown">Next</Badge>
+            <Badge tone="clown">{c("next")}</Badge>
           </li>
         )}
       </ul>

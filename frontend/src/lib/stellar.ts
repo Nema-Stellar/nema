@@ -18,6 +18,8 @@ import {
 import { config, SLIPPAGE_BPS } from "./config";
 import { e2eMocksEnabled } from "./e2e";
 import * as e2e from "./e2eStellar";
+import { shortAddress } from "./format";
+import { UserError, type UserErrorKey } from "./userError";
 import { applySlippage, planWithdraw, type WithdrawPlan } from "./withdrawPlan";
 
 const horizon = () => new Horizon.Server(config.horizonUrl);
@@ -62,9 +64,9 @@ export async function accountStatus(address: string): Promise<AccountStatus> {
 
 export async function fundWithFriendbot(address: string) {
   if (e2eMocksEnabled()) return e2e.e2eFundWithFriendbot(address);
-  if (config.network !== "testnet") throw new Error("Friendbot is available on testnet only.");
+  if (config.network !== "testnet") throw new UserError("friendbotTestnetOnly");
   const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
-  if (!res.ok) throw new Error("Friendbot could not fund this account");
+  if (!res.ok) throw new UserError("friendbotFailed");
 }
 
 /**
@@ -96,7 +98,7 @@ async function simulate<T>(op: xdr.Operation): Promise<T> {
   const source = new Account(config.admin, "0");
   const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase }).addOperation(op).setTimeout(30).build();
   const sim = await soroban().simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error(readableError(sim));
+  if (rpc.Api.isSimulationError(sim) || !sim.result) throw new UserError(errorKey(sim));
   return scValToNative(sim.result.retval) as T;
 }
 
@@ -126,7 +128,7 @@ export async function previewWithdrawPlan(shares: bigint, names: Record<string, 
       const impaired = impairedList.includes(id);
       return {
         address: id,
-        name: names[id] ?? "Strategy",
+        name: names[id] ?? shortAddress(id),
         impaired,
         // A healthy strategy that errors here is treated as empty, like the contract's `unwrap_or(0)`.
         balance: impaired ? 0n : await simulate<bigint>(new Contract(id).call("balance")).catch(() => 0n),
@@ -163,7 +165,7 @@ async function prepare(source: string, op: xdr.Operation): Promise<string> {
     if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(rpc.Api.isSimulationError(sim) ? sim.error : "Simulation failed");
     return rpc.assembleTransaction(tx, withHeadroom(sim)).build().toXDR();
   } catch (err) {
-    throw new Error(readableError(err));
+    throw new UserError(errorKey(err));
   }
 }
 
@@ -184,42 +186,46 @@ export async function submitSoroban(signedXdr: string): Promise<string> {
   if (e2eMocksEnabled()) return e2e.e2eSubmitSoroban(signedXdr);
   const tx = TransactionBuilder.fromXDR(signedXdr, config.networkPassphrase);
   const sent = await soroban().sendTransaction(tx);
-  if (sent.status === "ERROR") throw new Error("The network rejected the transaction");
+  if (sent.status === "ERROR") throw new UserError("networkRejected");
   const final = await soroban().pollTransaction(sent.hash, { attempts: 30 });
   if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`Transaction ${final.status.toLowerCase()}`);
+    throw new UserError("txFailed");
   }
   return sent.hash;
 }
 
 // --- Errors ---------------------------------------------------------------
 
-/** Vault error codes (contracts/vault/src/errors.rs) in plain words. */
-const VAULT_ERRORS: Record<number, string> = {
-  2: "Enter an amount greater than zero.",
-  4: "Deposits are paused. Withdrawals stay open.",
-  5: "Deposits are on hold: the USDT0 price guard is tripped.",
-  6: "Price moved beyond your slippage limit. Try again.",
-  7: "Amount too small to mint a share.",
-  8: "The first deposit must be larger.",
-  9: "You don't have that many nUSDT0.",
-  10: "Not enough liquidity right now. Try a smaller amount.",
-  23: "A strategy isn't answering. It will be reported shortly; try again in a few minutes.",
-  24: "Deposits are closed while a strategy isn't answering. Withdrawals stay open.",
+/** Vault error codes (contracts/vault/src/errors.rs) mapped to `txErrors` messages. */
+const VAULT_ERRORS: Record<number, UserErrorKey> = {
+  2: "zeroAmount",
+  4: "paused",
+  5: "guard",
+  6: "slippage",
+  7: "tooSmall",
+  8: "firstDeposit",
+  9: "notEnoughShares",
+  10: "liquidity",
+  23: "strategyDown",
+  24: "strategyDownDeposits",
 };
 
-export function readableError(err: unknown): string {
+/** Which `txErrors` message describes this failure. */
+export function errorKey(err: unknown): UserErrorKey {
+  if (err instanceof UserError) return err.key;
   const text = typeof err === "string" ? err : err instanceof Error ? err.message : JSON.stringify(err);
   const code = text.match(/Error\(Contract, #(\d+)\)/)?.[1];
-  if (code && VAULT_ERRORS[Number(code)]) return VAULT_ERRORS[Number(code)]!;
-  if (/trustline|TrustLine/i.test(text)) return "A trustline is missing. Complete the setup step first.";
-  if (/passphrase|wrong network|network mismatch|different network/i.test(text)) {
-    return "Your wallet is on a different network. Switch it to the network this vault uses and try again.";
-  }
+  const known = code && VAULT_ERRORS[Number(code)];
+  if (known) return known;
+  if (/trustline|TrustLine/i.test(text)) return "trustline";
+  if (/passphrase|wrong network|network mismatch|different network/i.test(text)) return "wrongNetwork";
   if (/failed to fetch|networkerror|econnrefused|etimedout|rpc|unreachable|503|502|fetch failed|timeout/i.test(text)) {
-    return "The Stellar RPC is unreachable. Check your connection and try again. Nothing was submitted.";
+    return "rpcDown";
   }
-  if (/balance|underfunded/i.test(text)) return "Insufficient balance.";
-  if (/reject|declin|denied|cancel/i.test(text)) return "Request cancelled in your wallet.";
-  return "Something went wrong. Please try again.";
+  if (/balance|underfunded/i.test(text)) return "balance";
+  if (/reject|declin|denied|cancel/i.test(text)) return "cancelled";
+  return "generic";
 }
+
+/** English text for a failure. Components translate `errorKey` instead. */
+export const readableError = (err: unknown): string => new UserError(errorKey(err)).message;

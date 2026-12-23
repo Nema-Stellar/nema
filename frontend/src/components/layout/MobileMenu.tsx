@@ -1,9 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useState } from "react";
 
 export function MobileMenu({ links }: { links: { href: string; label: string }[] }) {
+  const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
 
   return (
@@ -11,7 +14,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? t("closeMenu") : t("openMenu")}
         className="grid h-10 w-10 place-items-center rounded-[4px] border-2 border-ink bg-paper text-ink"
       >
         <svg
@@ -37,6 +40,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
               {l.label}
             </Link>
           ))}
+          <LocaleSwitcher className="mt-3 w-fit sm:hidden" />
         </div>
       )}
     </div>

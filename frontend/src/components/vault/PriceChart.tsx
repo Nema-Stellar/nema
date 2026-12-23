@@ -1,15 +1,17 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useApiFailure, useFormat } from "@/i18n/useFormat";
 import { useMemo, useState } from "react";
 import { Caps } from "@/components/ui/Caps";
 import { Card } from "@/components/ui/Card";
 import { DegradedCard } from "@/components/ui/Degraded";
 import { type PositionSummary, type Snapshot, useApi } from "@/lib/api";
-import { apiFailureMessage } from "@/lib/apiMessage";
-import { formatAmount } from "@/lib/format";
+import { formatMoment } from "@/lib/format";
 
 const RANGES = ["24h", "7d", "all"] as const;
 type Range = (typeof RANGES)[number];
+const RANGE_LABEL = { "24h": "range24h", "7d": "range7d", all: "rangeAll" } as const;
 type View = "you" | "vault";
 
 const W = 600;
@@ -24,14 +26,6 @@ interface Point {
 }
 
 const EVENT_COLOR = { deposit: "#10b981", withdraw: "var(--ocean)" } as const;
-
-const timeLabel = (t: number, withTime: boolean) =>
-  new Date(t).toLocaleString(
-    "en-US",
-    withTime
-      ? { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
-      : { month: "short", day: "numeric" },
-  );
 
 /**
  * Position value over time for one wallet from the server value series, with
@@ -79,6 +73,10 @@ export function PriceChart({
   /** When `livePrice` was read (unix ms); the chart's "now". */
   now: number | null;
 }) {
+  const t = useTranslations("chart");
+  const format = useFormat();
+  const { locale } = format;
+  const apiFailure = useApiFailure();
   const [range, setRange] = useState<Range>("7d");
   const canShowYou =
     shares !== null && !!summary && (summary.valueSeries?.length ?? 0) > 0 && livePrice !== null;
@@ -123,11 +121,11 @@ export function PriceChart({
   const headline =
     view === "you"
       ? last !== undefined
-        ? `${formatAmount(BigInt(Math.round(last * STROOPS)), 7)} USDT0 value`
-        : "No position yet"
+        ? t("valueHeadline", { amount: format.amount(BigInt(Math.round(last * STROOPS)), 7) })
+        : t("noPosition")
       : vaultTotal !== null && apyBps !== null
-        ? `${formatAmount(vaultTotal, 2)} USDT0 in the vault · ${(apyBps / 100).toFixed(2)}% net APY`
-        : "Sampled every 10 minutes";
+        ? t("vaultHeadline", { amount: format.amount(vaultTotal, 2), rate: format.pct(apyBps / 100) })
+        : t("sampled");
   const priceChange = view === "vault" && first && last ? ((last - first) / first) * 100 : null;
 
   const textAltRows = useMemo(() => {
@@ -141,20 +139,20 @@ export function PriceChart({
       .sort((a, b) => a - b)
       .map((i) => points[i]!)
       .map((p) => ({
-        when: timeLabel(p.t, shownTime),
-        value: p.v.toFixed(7),
+        when: formatMoment(p.t, shownTime, locale),
+        value: format.decimal(p.v, 7),
         note: p.event
-          ? `${p.event.kind === "deposit" ? "Deposited" : "Withdrew"} ${p.event.assets.toFixed(2)} USDT0`
+          ? t(p.event.kind === "deposit" ? "depositedAmount" : "withdrewAmount", { amount: format.decimal(p.event.assets, 2) })
           : undefined,
       }));
-  }, [view, summary, points, shownTime]);
+  }, [view, summary, points, shownTime, t, format, locale]);
 
   if (view === "vault" && error && !data) {
     return (
       <DegradedCard
-        heading="nUSDT0 share price"
-        title="Chart unavailable"
-        message={apiFailureMessage(error, "Could not load price history.")}
+        heading={t("sharePrice")}
+        title={t("unavailable")}
+        message={apiFailure(error, t("failed"))}
         onRetry={() => {
           void refresh();
         }}
@@ -165,10 +163,10 @@ export function PriceChart({
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!geo) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const t = geo.x0 + ((e.clientX - rect.left) / rect.width) * (geo.x1 - geo.x0);
+    const at = geo.x0 + ((e.clientX - rect.left) / rect.width) * (geo.x1 - geo.x0);
     let best = 0;
     points.forEach((p, i) => {
-      if (Math.abs(p.t - t) < Math.abs(points[best]!.t - t)) best = i;
+      if (Math.abs(p.t - at) < Math.abs(points[best]!.t - at)) best = i;
     });
     setHover(best);
   }
@@ -178,7 +176,7 @@ export function PriceChart({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-[22px] uppercase leading-tight">
-            <Caps>{view === "you" ? "Your value" : "nUSDT0 share price"}</Caps>
+            <Caps>{view === "you" ? t("yourValue") : t("sharePrice")}</Caps>
           </h3>
           <p
             className={`tabular mt-0.5 text-[14px] font-semibold ${view === "you" ? "text-emerald-600" : "text-ink/70"}`}
@@ -195,7 +193,7 @@ export function PriceChart({
                   onClick={() => setPicked(v)}
                   className={`px-3 py-1 uppercase ${view === v ? "bg-navy text-paper" : "text-muted hover:text-ink"}`}
                 >
-                  {v}
+                  {t(v)}
                 </button>
               ))}
             </div>
@@ -207,7 +205,7 @@ export function PriceChart({
                 onClick={() => setRange(r)}
                 className={`px-3 py-1 uppercase ${range === r ? "bg-navy text-paper" : "text-muted hover:text-ink"}`}
               >
-                {r}
+                {t(RANGE_LABEL[r])}
               </button>
             ))}
           </div>
@@ -304,17 +302,18 @@ export function PriceChart({
                       transform: `translateX(${geo.sx(hovered.t) > W / 2 ? "calc(-100% - 8px)" : "8px"})`,
                     }}
                   >
-                    <div className="text-paper/60">{timeLabel(hovered.t, true)}</div>
+                    <div className="text-paper/60">{formatMoment(hovered.t, true, locale)}</div>
                     {hovered.event && (
                       <div style={{ color: hovered.event.kind === "deposit" ? "#6ee7b7" : "#9db8ff" }}>
-                        {hovered.event.kind === "deposit" ? "Deposited" : "Withdrew"} {hovered.event.assets.toFixed(2)}{" "}
-                        USDT0
+                        {t(hovered.event.kind === "deposit" ? "depositedAmount" : "withdrewAmount", {
+                          amount: format.decimal(hovered.event.assets, 2),
+                        })}
                       </div>
                     )}
                     <div className="font-semibold">
                       {view === "you"
-                        ? `${hovered.v.toFixed(7)} USDT0`
-                        : `1 nUSDT0 = ${hovered.v.toFixed(7)}`}
+                        ? `${format.decimal(hovered.v, 7)} USDT0`
+                        : `1 nUSDT0 = ${format.decimal(hovered.v, 7)}`}
                     </div>
                   </div>
                 </>
@@ -322,47 +321,47 @@ export function PriceChart({
             </>
           ) : (
             <div className="label grid h-full place-items-center rounded border-2 border-dashed border-ink/30 text-[16px] text-muted">
-              {view === "you" ? "Your value appears after your first deposit" : "Collecting price samples…"}
+              {view === "you" ? t("emptyYou") : t("emptyVault")}
             </div>
           )}
         </div>
         {geo && (
           <div className="tabular flex h-[200px] shrink-0 flex-col justify-between text-right text-[11px] text-muted">
-            <span>{geo.y1.toFixed(geo.decimals)}</span>
-            <span>{((geo.y0 + geo.y1) / 2).toFixed(geo.decimals)}</span>
-            <span>{geo.y0.toFixed(geo.decimals)}</span>
+            <span>{format.decimal(geo.y1, geo.decimals)}</span>
+            <span>{format.decimal((geo.y0 + geo.y1) / 2, geo.decimals)}</span>
+            <span>{format.decimal(geo.y0, geo.decimals)}</span>
           </div>
         )}
       </div>
       {geo && (
         <div className="tabular mt-2 flex justify-between text-[11px] text-muted">
-          <span>{timeLabel(geo.x0, shownTime)}</span>
-          <span>{timeLabel((geo.x0 + geo.x1) / 2, shownTime)}</span>
-          <span>{shownTime ? "now" : timeLabel(geo.x1, false)}</span>
+          <span>{formatMoment(geo.x0, shownTime, locale)}</span>
+          <span>{formatMoment((geo.x0 + geo.x1) / 2, shownTime, locale)}</span>
+          <span>{shownTime ? t("now") : formatMoment(geo.x1, false, locale)}</span>
         </div>
       )}
       {view === "you" && summary ? (
         <>
           <div className="label mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-muted">
-            <span>All time</span>
+            <span>{t("allTime")}</span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full border border-ink" style={{ background: EVENT_COLOR.deposit }} />
-              Deposited <span className="tabular text-ink">{formatAmount(summary.deposited, 2)}</span>
+              {t("deposited")} <span className="tabular text-ink">{format.amount(summary.deposited, 2)}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full border border-ink" style={{ background: EVENT_COLOR.withdraw }} />
-              Withdrawn <span className="tabular text-ink">{formatAmount(summary.withdrawn, 2)}</span>
+              {t("withdrawn")} <span className="tabular text-ink">{format.amount(summary.withdrawn, 2)}</span>
             </span>
             <span>USDT0</span>
           </div>
           {textAltRows.length > 0 && (
             <table className="sr-only">
-              <caption>Your vault position value over time</caption>
+              <caption>{t("caption")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Value (USDT0)</th>
-                  <th scope="col">Note</th>
+                  <th scope="col">{t("when")}</th>
+                  <th scope="col">{t("value")}</th>
+                  <th scope="col">{t("note")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -378,7 +377,7 @@ export function PriceChart({
           )}
           {textAltRows.length > 0 && (
             <details className="mt-3 text-[13px] text-muted">
-              <summary className="cursor-pointer select-none text-ink/80 hover:text-ink">Text alternative</summary>
+              <summary className="cursor-pointer select-none text-ink/80 hover:text-ink">{t("textAlternative")}</summary>
               <ol className="mt-2 list-decimal space-y-1 pl-5">
                 {textAltRows.map((row) => (
                   <li key={`alt-${row.when}-${row.value}`}>
@@ -392,15 +391,14 @@ export function PriceChart({
         </>
       ) : (
         <p className="tabular mt-3 text-[12px] text-muted">
-          1 nUSDT0 in USDT0
+          {t("unit")}
           {priceChange !== null && (
             <>
               {" "}
-              · {priceChange >= 0 ? "+" : ""}
-              {priceChange.toFixed(5)}% in this range
+              · {t("change", { change: format.signedPct(priceChange, 5) })}
             </>
           )}
-          . It only rises as the strategy earns.
+          . {t("onlyRises")}
         </p>
       )}
     </Card>

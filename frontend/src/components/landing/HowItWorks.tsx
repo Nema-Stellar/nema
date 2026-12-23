@@ -1,20 +1,22 @@
+import { useTranslations } from "next-intl";
 import { Card, SectionHeading } from "@/components/ui/Card";
 import { TornEdge } from "@/components/zine/Torn";
 import { Reveal, Stagger } from "@/components/motion/Reveal";
 import { StepDepositArt, StepHoldArt, StepWithdrawArt, ValueGrowth } from "./HowItWorksArt";
 
 const steps = [
-  { Art: StepDepositArt, title: "Deposit USDT0", line: "One signature." },
-  { Art: StepHoldArt, title: "Hold nUSDT0", line: "Same count, growing value." },
-  { Art: StepWithdrawArt, title: "Withdraw", line: "Any time, plus yield." },
-];
+  { Art: StepDepositArt, title: "depositTitle", line: "depositLine" },
+  { Art: StepHoldArt, title: "holdTitle", line: "holdLine" },
+  { Art: StepWithdrawArt, title: "withdrawTitle", line: "withdrawLine" },
+] as const;
 
 export function HowItWorks() {
+  const t = useTranslations("how");
   return (
     <section id="how" className="grain scroll-mt-4 bg-paper">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
         <Reveal>
-          <SectionHeading eyebrow="How it works" title="Three steps. Then you chill." />
+          <SectionHeading eyebrow={t("eyebrow")} title={t("title")} />
         </Reveal>
 
         <Stagger className="mt-12 grid gap-6 md:grid-cols-3">
@@ -28,8 +30,8 @@ export function HowItWorks() {
                   0{i + 1}
                 </span>
                 <div>
-                  <h3 className="font-display text-[22px] uppercase leading-tight">{title}</h3>
-                  <p className="mt-1 text-[15px] text-muted">{line}</p>
+                  <h3 className="font-display text-[22px] uppercase leading-tight">{t(title)}</h3>
+                  <p className="mt-1 text-[15px] text-muted">{t(line)}</p>
                 </div>
               </div>
             </Card>
@@ -39,8 +41,10 @@ export function HowItWorks() {
         <Reveal>
           <div className="paper-card mt-8 grid items-center gap-8 !bg-navy p-7 text-paper sm:p-10 md:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
             <h3 className="font-display text-[28px] uppercase leading-tight sm:text-[38px]">
-              Your <span className="normal-case">n</span>USDT0 count never changes.{" "}
-              <span className="text-clown">Its value does.</span>
+              {t.rich("growth", {
+                token: (chunks) => <span className="normal-case">{chunks}</span>,
+                accent: (chunks) => <span className="text-clown">{chunks}</span>,
+              })}
             </h3>
             <ValueGrowth />
           </div>
