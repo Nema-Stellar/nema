@@ -1,8 +1,9 @@
 /**
- * Testnet-only faucet for mock USDT0. Sends a classic payment from the mock
+ * Test-network faucet for mock USDT0. Sends a classic payment from the mock
  * issuer, so the recipient needs a USDT0 trustline first.
  */
 import { Asset, BASE_FEE, Horizon, Keypair, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { clientOptions, networkLabel } from "../config/network.mts";
 import { allowsMockControls, getConfig } from "./runtime";
 import { getStore } from "./store";
 
@@ -12,7 +13,8 @@ const SEND_ATTEMPTS = 4;
 
 let horizon: Horizon.Server | undefined;
 function horizonServer() {
-  if (!horizon) horizon = new Horizon.Server(getConfig().deployment.horizonUrl);
+  const { horizonUrl } = getConfig().deployment;
+  if (!horizon) horizon = new Horizon.Server(horizonUrl, clientOptions(horizonUrl));
   return horizon;
 }
 
@@ -63,7 +65,8 @@ export async function drip(address: string, ip: string) {
   }
 
   const recipient = await horizonServer().loadAccount(address).catch(() => {
-    throw new FaucetError("Account not found on testnet. Fund it with Friendbot first.", "no_account");
+    const where = networkLabel(config.deployment.network).toLowerCase();
+    throw new FaucetError(`Account not found on ${where}. Fund it with Friendbot first.`, "no_account");
   });
   const usdt0 = usdt0Asset();
   const hasTrustline = recipient.balances.some(

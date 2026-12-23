@@ -1,6 +1,6 @@
 import { rpc, xdr } from "@stellar/stellar-sdk";
 import { serve } from "@hono/node-server";
-import { verifyMainnetLedger } from "../../frontend/src/config/network.mts";
+import { clientOptions, verifyMainnetLedger } from "../../frontend/src/config/network.mts";
 import { startActivity } from "../../frontend/src/server/activity.ts";
 import { startKeeper } from "../../frontend/src/server/keeper.ts";
 import { logger } from "../../frontend/src/server/log.ts";
@@ -13,7 +13,7 @@ initNodeRuntime();
 
 const log = logger("nema");
 
-const rpcServer = new rpc.Server(config.deployment.rpcUrl, { timeout: 8_000 });
+const rpcServer = new rpc.Server(config.deployment.rpcUrl, { timeout: 8_000, ...clientOptions(config.deployment.rpcUrl) });
 await verifyMainnetLedger(
   config.deployment,
   async () => (await rpcServer.getNetwork()).passphrase,

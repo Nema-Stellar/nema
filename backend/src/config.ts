@@ -35,7 +35,7 @@ export type Deployment = z.infer<typeof Deployment>;
 const Env = z.object({
   PORT: z.coerce.number().default(8787),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
-  NEMA_NETWORK: z.enum(["testnet", "mainnet"]).default("testnet"),
+  NEMA_NETWORK: z.enum(["testnet", "mainnet", "local"]).default("testnet"),
   DEPLOYMENT_FILE: z.string().optional(),
   KEEPER_SECRET: z.string().startsWith("S").optional(),
   FAUCET_ISSUER_SECRET: z.string().startsWith("S").optional(),

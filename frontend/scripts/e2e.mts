@@ -1,8 +1,9 @@
 /**
- * Testnet end-to-end check of the user journey, following the same steps
+ * End-to-end check of the user journey, following the same steps
  * as the web app: Friendbot -> trustlines -> faucet -> deposit -> withdraw.
  * Runs against the local dev server by default:  npm run e2e
- * or a deployment:                                API_URL=https://… npm run e2e
+ * a deployment:                                   API_URL=https://… npm run e2e
+ * or the local stack:                             make e2e
  */
 import {
   Account,
@@ -17,11 +18,13 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
-import deployment from "../src/config/testnet.json" with { type: "json" };
+import { clientOptions, friendbotUrl } from "../src/config/network.mts";
+import { loadServerDeployment } from "../src/config/server-deployment.ts";
 
+const deployment = loadServerDeployment();
 const { networkPassphrase, horizonUrl, rpcUrl, assets, contracts } = deployment;
-const horizon = new Horizon.Server(horizonUrl);
-const soroban = new rpc.Server(rpcUrl);
+const horizon = new Horizon.Server(horizonUrl, clientOptions(horizonUrl));
+const soroban = new rpc.Server(rpcUrl, clientOptions(rpcUrl));
 const api = (process.env.API_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const user = Keypair.random();
 const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
@@ -53,7 +56,7 @@ async function callVault(method: string, args: ReturnType<typeof i128>[]) {
 }
 
 step(`New user ${user.publicKey()}`);
-await fetch(`https://friendbot.stellar.org/?addr=${user.publicKey()}`).then((r) => {
+await fetch(friendbotUrl(deployment, user.publicKey())).then((r) => {
   if (!r.ok) throw new Error("friendbot failed");
 });
 

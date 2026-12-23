@@ -2,6 +2,7 @@ import { History } from "@/components/transparency/History";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeeperHealth } from "@/components/transparency/KeeperHealth";
 import { Badge, Card } from "@/components/ui/Card";
+import { isTestNetwork, networkLabel } from "@/config/network.mts";
 import { config, explorer } from "@/lib/config";
 import { pages } from "@/lib/seo";
 
@@ -35,7 +36,8 @@ const safeguards = [
 ];
 
 export default function TransparencyPage() {
-  const testnet = config.network === "testnet";
+  const testnet = isTestNetwork(config.network);
+  const where = config.network === "local" ? "the local network" : "testnet";
   const contracts = [
     { name: "Nema Vault", id: config.contracts.vault, note: "Holds deposits, mints and burns nUSDT0" },
     { name: "XOXNO Strategy", id: config.contracts.strategyXoxno, note: "Supplies USDT0 to the lending controller" },
@@ -43,12 +45,12 @@ export default function TransparencyPage() {
       ? [{ name: "Aquarius Strategy", id: config.contracts.strategyAquarius, note: "Single-sided USDT0 liquidity on the Aquarius pool" }]
       : []),
     ...(config.contracts.aquariusPool
-      ? [{ name: "Aquarius pool", id: config.contracts.aquariusPool, note: testnet ? "Aquarius-compatible mock on testnet" : "USDT0/USDC AMM pool" }]
+      ? [{ name: "Aquarius pool", id: config.contracts.aquariusPool, note: testnet ? `Aquarius-compatible mock on ${where}` : "USDT0/USDC AMM pool" }]
       : []),
     { name: "nUSDT0 (SAC)", id: config.assets.nusdt0.contract, note: "Admin is the vault; issuer key disabled" },
-    { name: "USDT0 (SAC)", id: config.assets.usdt0.contract, note: testnet ? "Mock on testnet" : "USDT0 asset" },
-    { name: "Lending market", id: config.contracts.lending, note: testnet ? "XOXNO-compatible mock on testnet" : "XOXNO lending controller" },
-    { name: "Price oracle", id: config.contracts.oracle, note: testnet ? "SEP-40 mock on testnet" : "SEP-40 oracle" },
+    { name: "USDT0 (SAC)", id: config.assets.usdt0.contract, note: testnet ? `Mock on ${where}` : "USDT0 asset" },
+    { name: "Lending market", id: config.contracts.lending, note: testnet ? `XOXNO-compatible mock on ${where}` : "XOXNO lending controller" },
+    { name: "Price oracle", id: config.contracts.oracle, note: testnet ? `SEP-40 mock on ${where}` : "SEP-40 oracle" },
   ];
   return (
     <>
@@ -60,7 +62,7 @@ export default function TransparencyPage() {
       <div className="mx-auto max-w-5xl px-5 pb-24 pt-10 sm:px-8">
         {testnet && <Card className="!bg-clown p-6">
           <div className="flex items-center gap-2">
-            <Badge tone="neutral">Testnet demo</Badge>
+            <Badge tone="neutral">{networkLabel(config.network)} demo</Badge>
           </div>
           <p className="mt-3 text-[16px] leading-relaxed text-ink">
             USDT0 exists only on mainnet, so this demo uses a mock USDT0 asset. XOXNO&apos;s testnet deployment is stood
