@@ -67,7 +67,7 @@ export function Activity({
               >
                 <span
                   className={`grid h-8 w-8 place-items-center rounded-full text-[15px] font-bold ${
-                    e.kind === "deposit" ? "bg-emerald-500/12 text-emerald-600" : "bg-ocean/10 text-ocean"
+                    e.kind === "deposit" ? "bg-gain/10 text-gain" : "bg-ocean/10 text-ocean"
                   }`}
                 >
                   {e.kind === "deposit" ? "↓" : "↑"}

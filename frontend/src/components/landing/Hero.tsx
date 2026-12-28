@@ -9,7 +9,7 @@ export function Hero() {
     <section className="grain relative bg-ocean">
       <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16 lg:grid-cols-[1.25fr_1fr]">
         <div>
-          <p className="animate-rise font-display text-[19px] uppercase leading-tight text-ink sm:text-[24px]">
+          <p className="animate-rise font-display text-[19px] uppercase leading-tight text-paper sm:text-[24px]">
             The first USDT0 yield vault on Stellar
           </p>
 
@@ -22,13 +22,13 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="label animate-rise mt-12 max-w-xl text-[24px] leading-[1.05] text-ink [animation-delay:160ms] sm:mt-16 sm:text-[30px]">
+          <p className="label animate-rise mt-12 max-w-xl text-[24px] leading-[1.05] text-paper [animation-delay:160ms] sm:mt-16 sm:text-[30px]">
             Deposit USDT0. Hold <span className="normal-case">n</span>USDT0. <span className="text-paper">Earn</span> while you chill.
             <br />
             Your idle stablecoins finally go to work.
           </p>
 
-          <ul className="label animate-rise mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[17px] text-ink/60 [animation-delay:200ms]">
+          <ul className="label animate-rise mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[17px] text-paper [animation-delay:200ms]">
             {promises.map((p) => (
               <li key={p} className="flex items-center gap-1.5">
                 <span className="grid h-4 w-4 place-items-center rounded-full border-2 border-current text-[9px] leading-none">✓</span>

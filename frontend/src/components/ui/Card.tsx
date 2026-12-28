@@ -97,7 +97,7 @@ export function SectionHeading({
 }) {
   return (
     <div className={`max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}>
-      <div className="label text-[15px] text-clown">✦ {eyebrow}</div>
+      <div className={`label text-[15px] ${dark ? "text-clown" : "text-accent-text"}`}>✦ {eyebrow}</div>
       <h2
         className={`mt-3 font-display text-[38px] uppercase leading-[0.95] sm:text-[60px] ${dark ? "text-paper" : "text-ink"}`}
       >
