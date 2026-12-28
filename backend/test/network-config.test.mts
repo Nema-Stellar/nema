@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Asset, Networks, StrKey } from "@stellar/stellar-sdk";
-import { allowsMockControls, parseNetwork, verifyDeployment, verifyMainnetLedger, type Deployment } from "../../frontend/src/config/network.mts";
+import { allowsMockControls, clientOptions, friendbotUrl, parseNetwork, verifyDeployment, verifyMainnetLedger, type Deployment } from "../../frontend/src/config/network.mts";
 
 const testnet = JSON.parse(readFileSync(new URL("../../deployments/testnet.json", import.meta.url), "utf8")) as Deployment;
 const stellar = {
@@ -22,6 +22,34 @@ function mainnetFixture() {
   }
   return record;
 }
+
+function localFixture() {
+  const record = structuredClone(testnet);
+  record.network = "local";
+  record.networkPassphrase = Networks.STANDALONE;
+  record.horizonUrl = "http://localhost:8000";
+  record.rpcUrl = "http://localhost:8000/rpc";
+  for (const asset of Object.values(record.assets)) {
+    asset.contract = stellar.assetContract(asset.code, asset.issuer, Networks.STANDALONE);
+  }
+  return record;
+}
+
+test("a local deployment may use plain HTTP, on this machine only", () => {
+  const local = localFixture();
+  assert.equal(verifyDeployment(local, parseNetwork("local"), stellar), local);
+  assert.equal(allowsMockControls(local), true);
+  assert.deepEqual(clientOptions(local.rpcUrl), { allowHttp: true });
+  assert.throws(() => verifyDeployment({ ...local, rpcUrl: "http://192.0.2.1:8000/rpc" }, "local", stellar), /HTTPS/);
+  assert.throws(() => verifyDeployment(local, "testnet", stellar), /passphrase/);
+  assert.throws(() => verifyDeployment({ ...testnet, rpcUrl: local.rpcUrl }, "testnet", stellar), /HTTPS/);
+});
+
+test("each test network funds accounts from its own Friendbot, and mainnet from none", () => {
+  assert.equal(friendbotUrl(localFixture(), "GA"), "http://localhost:8000/friendbot?addr=GA");
+  assert.equal(friendbotUrl(testnet, "GA"), "https://friendbot.stellar.org/?addr=GA");
+  assert.throws(() => friendbotUrl(mainnetFixture(), "GA"), /test networks only/);
+});
 
 test("defaults to testnet and checks passphrases and every asset contract ID", () => {
   assert.equal(parseNetwork(undefined), "testnet");

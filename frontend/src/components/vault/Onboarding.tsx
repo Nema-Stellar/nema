@@ -4,14 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { config } from "@/lib/config";
-import { allowsMockControls } from "@/config/network.mts";
+import { allowsMockControls, isTestNetwork, networkLabel } from "@/config/network.mts";
 import { api } from "@/lib/api";
 import { buildTrustlines, fundWithFriendbot, readableError, submitClassic, type AccountStatus } from "@/lib/stellar";
 
 type StepId = "fund" | "trust" | "faucet";
 
 /**
- * Testnet setup checklist: fund the account, add both trustlines in one
+ * Test-network setup checklist: fund the account, add both trustlines in one
  * signature, then grab mock USDT0 from the faucet.
  */
 export function Onboarding({ status, onChange }: { status: AccountStatus; onChange: () => Promise<void> }) {
@@ -19,13 +19,13 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
   const [busy, setBusy] = useState<StepId | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const testnet = config.network === "testnet";
+  const testNetwork = isTestNetwork(config.network);
   const mockFaucet = allowsMockControls(config);
   const trustDone = status.hasUsdt0Trustline && status.hasNusdt0Trustline;
   const steps: { id: StepId; title: string; body: string; done: boolean; action: string }[] = [
     {
       id: "fund",
-      title: "Activate testnet account",
+      title: `Activate ${networkLabel(config.network).toLowerCase()} account`,
       body: "Free test XLM from Friendbot pays the fees.",
       done: status.exists,
       action: "Fund",
@@ -45,13 +45,13 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
       action: "Get",
     },
   ];
-  const availableSteps = steps.filter(step => step.id === "trust" || (step.id === "fund" && testnet) || (step.id === "faucet" && mockFaucet));
+  const availableSteps = steps.filter(step => step.id === "trust" || (step.id === "fund" && testNetwork) || (step.id === "faucet" && mockFaucet));
   const current = availableSteps.find(step => !step.done)?.id;
-  if (!testnet && !status.exists) return <p>Activate your Stellar account before adding trustlines.</p>;
-  if (!current && !testnet) return null;
+  if (!testNetwork && !status.exists) return <p>Activate your Stellar account before adding trustlines.</p>;
+  if (!current && !testNetwork) return null;
 
   async function act(id: StepId) {
-    if (!address || (id === "faucet" && !mockFaucet) || (id === "fund" && !testnet)) return;
+    if (!address || (id === "faucet" && !mockFaucet) || (id === "fund" && !testNetwork)) return;
     setBusy(id);
     setError(null);
     try {
@@ -68,7 +68,7 @@ export function Onboarding({ status, onChange }: { status: AccountStatus; onChan
 
   return (
     <div className="rounded-[4px] border-2 border-dashed border-ink/40 p-4">
-      <div className="label text-[16px] text-clown-deep">{testnet ? "Testnet setup" : "Set up trustlines"}</div>
+      <div className="label text-[16px] text-clown-deep">{testNetwork ? `${networkLabel(config.network)} setup` : "Set up trustlines"}</div>
       <ol className="mt-3 space-y-3">
         {availableSteps.map((step, i) => (
           <li key={step.id} className="flex items-center gap-3">

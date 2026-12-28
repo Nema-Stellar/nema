@@ -5,7 +5,7 @@ import { parseNetwork, verifyDeployment } from "./network.mts";
 
 const asset = z.object({ code: z.string(), issuer: z.string(), contract: z.string() });
 const schema = z.object({
-  network: z.enum(["mainnet", "testnet"]),
+  network: z.enum(["mainnet", "testnet", "local"]),
   networkPassphrase: z.string(),
   deployedAt: z.string(),
   rpcUrl: z.url(),
@@ -26,8 +26,13 @@ const schema = z.object({
 
 export function loadServerDeployment(env: NodeJS.ProcessEnv = process.env) {
   const network = parseNetwork(env.NEMA_NETWORK);
-  const override = network === "mainnet" ? env.NEMA_MAINNET_DEPLOYMENT_JSON : env.NEMA_TESTNET_DEPLOYMENT_JSON;
+  const override = {
+    mainnet: env.NEMA_MAINNET_DEPLOYMENT_JSON,
+    testnet: env.NEMA_TESTNET_DEPLOYMENT_JSON,
+    local: env.NEMA_LOCAL_DEPLOYMENT_JSON,
+  }[network];
   if (!override && network === "mainnet") throw new Error("Set NEMA_MAINNET_DEPLOYMENT_JSON to the mainnet deployment record.");
+  if (!override && network === "local") throw new Error("NEMA_LOCAL_DEPLOYMENT_JSON is not set. Start the local stack with `make dev`.");
   return verifyDeployment(schema.parse(override ? JSON.parse(override) : testnet), network, {
     isValidContract: StrKey.isValidContract,
     isValidAccount: StrKey.isValidEd25519PublicKey,
