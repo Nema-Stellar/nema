@@ -1,4 +1,5 @@
 import { pages } from "@/lib/seo";
+import { isTestNetwork, networkLabel } from "@/config/network.mts";
 import { config } from "@/lib/config";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
@@ -16,7 +17,7 @@ export default function Home() {
       <HowItWorks />
       <YieldSources />
       <Safety />
-      <FinalCta testnet={config.network === "testnet"} />
+      <FinalCta testNetwork={isTestNetwork(config.network) ? networkLabel(config.network) : undefined} />
     </>
   );
 }

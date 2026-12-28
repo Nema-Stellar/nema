@@ -45,7 +45,4 @@ export const mainnet = {
   aquariusUsdt0UsdcPool: "CCJHUCHZ2DC6MP7LMGQJYSENNTGIFWU4J4TCGFYYDLAC5LTD4YMF6HSQ",
 } as const;
 
-/** Testnet mock assets and mock lending: faucet and mock-oracle refresh. */
-export function allowsMockControls(deployment: Pick<Deployment, "network" | "assets">): boolean {
-  return deployment.network === "testnet" && deployment.assets.usdt0.mock === true;
-}
+export { allowsMockControls } from "../config/network.mts";

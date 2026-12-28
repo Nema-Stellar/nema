@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NemaSquid } from "@/components/illustrations/NemaSquid";
+import { networkLabel } from "@/config/network.mts";
 import { MobileMenu } from "./MobileMenu";
 import { NavAction } from "./NavAction";
 
@@ -28,7 +29,7 @@ export function Nav({ network }: { network: string }) {
         </div>
         <div className="ml-auto flex items-center gap-3 md:ml-0">
           <span className="rounded border border-paper/50 px-2 py-1 text-xs text-paper">
-            {network === "mainnet" ? "Mainnet" : "Testnet"}
+            {networkLabel(network)}
           </span>
           <NavAction />
           <MobileMenu links={NAV_LINKS} />
