@@ -64,7 +64,7 @@ export default function TransparencyPage() {
           <div className="flex items-center gap-2">
             <Badge tone="neutral">{networkLabel(config.network)} demo</Badge>
           </div>
-          <p className="mt-3 text-[16px] leading-relaxed text-ink">
+          <p className="mt-3 text-[16px] leading-relaxed text-on-clown">
             USDT0 exists only on mainnet, so this demo uses a mock USDT0 asset. XOXNO&apos;s testnet deployment is stood
             in for by a mock market implementing the same controller interface, so the production strategy adapter runs
             unchanged. Rates mirror XOXNO&apos;s live mainnet USDT0 rate.
@@ -102,7 +102,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCan.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="text-ocean">•</span>
+                  <span className="text-ocean-deep">•</span>
                   {item}
                 </li>
               ))}

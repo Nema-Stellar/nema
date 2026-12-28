@@ -15,7 +15,7 @@ export function YieldSources() {
     <section className="grain bg-ocean">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
         <Reveal>
-          <SectionHeading eyebrow="Where the yield comes from" title="Every basis point, accounted for.">
+          <SectionHeading dark eyebrow="Where the yield comes from" title="Every basis point, accounted for.">
             Made inside Stellar: no bridge, no off-chain desk. Today&apos;s live mainnet rates, shown as they are. A realistic
             vault yield is about 0.4–0.8% a year while USDT0 demand on Stellar is still young.
           </SectionHeading>

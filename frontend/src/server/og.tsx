@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { formatApy, formatTvl } from "@/lib/og-format";
 import { OG_SIZE } from "@/lib/seo";
+import { ogColors } from "@/design/palette";
 
 /**
  * Cache window of the preview image (CDN). Numbers on a card are therefore at
@@ -26,15 +27,15 @@ export interface OgStats {
   totalAssets: bigint | string;
 }
 
-const NAVY = "#0b1e4a";
-const OCEAN = "#2160ff";
-const CLOWN = "#ff7a1a";
-const PAPER = "#fff4e0";
+const NAVY = ogColors.navy;
+const OCEAN = ogColors.ocean;
+const CLOWN = ogColors.clown;
+const PAPER = ogColors.paper;
 
 function Figure({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", marginRight: 72 }}>
-      <div style={{ display: "flex", fontSize: 34, color: "#b9c6ea", letterSpacing: 4, textTransform: "uppercase" }}>
+      <div style={{ display: "flex", fontSize: 34, color: ogColors.muted, letterSpacing: 4, textTransform: "uppercase" }}>
         {label}
       </div>
       <div style={{ display: "flex", fontSize: 140, fontWeight: 800, marginTop: 8, color: accent ? CLOWN : PAPER }}>
@@ -63,7 +64,7 @@ export function OgCard({ apy, tvl }: { apy: string | null; tvl: string | null })
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ display: "flex", fontSize: 84, fontWeight: 800 }}>Nema</div>
-        <div style={{ display: "flex", fontSize: 36, color: "#b9c6ea", marginLeft: 28 }}>USDT0 yield vault on Stellar</div>
+        <div style={{ display: "flex", fontSize: 36, color: ogColors.muted, marginLeft: 28 }}>USDT0 yield vault on Stellar</div>
       </div>
 
       {hasFigures ? (
@@ -77,7 +78,7 @@ export function OgCard({ apy, tvl }: { apy: string | null; tvl: string | null })
         </div>
       )}
 
-      <div style={{ display: "flex", fontSize: 30, color: "#b9c6ea" }}>
+      <div style={{ display: "flex", fontSize: 30, color: ogColors.muted }}>
         Non-custodial. Withdrawals are never paused.
       </div>
     </div>

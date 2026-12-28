@@ -1,15 +1,16 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const GOLD = "#FFD43B";
-const PAPER = "#FFF4E0";
-const GREEN = "#3DDC84";
-const RED = "#FF5A5F";
-const OCEAN = "#2160FF";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const GOLD = palette.gold;
+const PAPER = palette.paper;
+const GREEN = palette.green;
+const RED = palette.red;
+const OCEAN = palette.ocean;
 
 const ART = "block h-auto w-full";
 
@@ -17,7 +18,7 @@ function Coin({ r = 7 }: { r?: number }) {
   return (
     <g>
       <circle r={r} fill={GOLD} stroke={INK} strokeWidth={2.5} />
-      <circle r={r * 0.55} fill="none" stroke="#F0A81E" strokeWidth={2} />
+      <circle r={r * 0.55} fill="none" stroke={palette.goldShade} strokeWidth={2} />
     </g>
   );
 }

@@ -75,7 +75,7 @@ function Breakdown({ plan }: { plan: WithdrawPlan }) {
       )}
 
       {plan.impaired.length > 0 && (
-        <div className="mt-3 rounded-[3px] border-2 border-ink bg-paper p-3 text-ink">
+        <div className="mt-3 rounded-[3px] border-2 border-ink bg-surface p-3 text-ink">
           <p className="font-semibold">
             {plan.impaired.map((s) => s.name).join(", ")} {plan.impaired.length > 1 ? "aren't" : "isn't"} answering
           </p>

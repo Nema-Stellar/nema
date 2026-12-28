@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <>
       <PageHeader kicker="No such page" title="Not found">
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           That address is not part of Nema. The vault, the landing page, and transparency are still here.
         </p>
       </PageHeader>

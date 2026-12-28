@@ -1,12 +1,13 @@
 import { NemaSquidArt } from "@/components/illustrations/NemaSquid";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const GOLD = "#FFD43B";
-const SAND = "#F6E6C8";
-const LEAF = "#6CC24A";
-const CORAL = "#FF6B8A";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const GOLD = palette.gold;
+const SAND = palette.sand;
+const LEAF = palette.leaf;
+const CORAL = palette.coral;
 
 function Weed({ x, h, delay }: { x: number; h: number; delay: number }) {
   const d = `M${x} 150 C${x - 14} ${150 - h * 0.3} ${x + 14} ${150 - h * 0.6} ${x - 2} ${150 - h * 0.85} C${x - 8} ${150 - h * 0.95} ${x + 4} ${150 - h} ${x} ${150 - h}`;
@@ -38,15 +39,15 @@ function Fish({ color, stripe }: { color: string; stripe: string }) {
       <path d="M-18 0 L-30 -10 L-28 0 L-30 10 Z" fill={color} stroke={INK} strokeWidth={2.5} />
       <ellipse cx={0} cy={0} rx={20} ry={11} fill={color} stroke={INK} strokeWidth={2.5} />
       <path d="M-4 -10 C-2 -4 -2 4 -4 10" fill="none" stroke={stripe} strokeWidth={3} />
-      <circle cx={10} cy={-2} r={3} fill="#FFFDF7" stroke={INK} strokeWidth={1.5} />
+      <circle cx={10} cy={-2} r={3} fill={palette.white} stroke={INK} strokeWidth={1.5} />
       <circle cx={10.8} cy={-1.6} r={1.4} fill={INK} />
     </g>
   );
 }
 
 const SCHOOL = [
-  { y: 40, dur: 26, delay: 0, color: ORANGE, stripe: "#FFFDF7", left: false, scale: 1 },
-  { y: 74, dur: 34, delay: -12, color: "#4C8DFF", stripe: GOLD, left: true, scale: 0.8 },
+  { y: 40, dur: 26, delay: 0, color: ORANGE, stripe: palette.white, left: false, scale: 1 },
+  { y: 74, dur: 34, delay: -12, color: palette.fishBlue, stripe: GOLD, left: true, scale: 0.8 },
   { y: 58, dur: 30, delay: -20, color: GOLD, stripe: ORANGE_SHADE, left: false, scale: 0.65 },
 ];
 
@@ -71,8 +72,8 @@ export function SeaFloor() {
     >
       <defs>
         <linearGradient id="seafloor-deep" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#081634" />
-          <stop offset="1" stopColor="#0b1e4a" />
+          <stop offset="0" stopColor={palette.tape} />
+          <stop offset="1" stopColor={palette.navy} />
         </linearGradient>
       </defs>
       <rect width="1440" height="160" fill="url(#seafloor-deep)" />
@@ -97,7 +98,7 @@ export function SeaFloor() {
           cy={140}
           r={b.r}
           fill="none"
-          stroke="#cfe0ff"
+          stroke={palette.foam}
           strokeOpacity={0.7}
           strokeWidth={1.6}
           style={{ animationDelay: `${b.delay}s`, animationDuration: "7s" }}

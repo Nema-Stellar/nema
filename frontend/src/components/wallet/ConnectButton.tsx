@@ -69,7 +69,7 @@ export function ConnectButton({
         aria-expanded={open}
         aria-haspopup="menu"
       >
-        <span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-gain" />
+        <span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-gain-bright" />
         <span className="tabular">{shortAddress(address)}</span>
       </Button>
       {open && (

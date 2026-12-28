@@ -1,11 +1,12 @@
 import { Umbrella } from "./NemaFish";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
-const ORANGE_SHADE = "#E8620A";
-const HIGHLIGHT = "#FFB27A";
-const WHITE = "#FFFDF7";
-const BLUSH = "#FF4F6D";
+const INK = palette.ink;
+const ORANGE = palette.orange;
+const ORANGE_SHADE = palette.orangeShade;
+const HIGHLIGHT = palette.highlight;
+const WHITE = palette.white;
+const BLUSH = palette.blush;
 
 type Arm = { d: string; tip: readonly [number, number]; joint: string };
 
@@ -44,7 +45,7 @@ function Arms({ arms }: { arms: Arm[] }) {
   );
 }
 
-const STAR_YELLOW = "#FFD43B";
+const STAR_YELLOW = palette.gold;
 
 /** Five-point star centred on (cx, cy). */
 function starPath(cx: number, cy: number, outer: number, inner: number) {

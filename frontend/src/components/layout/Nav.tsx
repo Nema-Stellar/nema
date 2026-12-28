@@ -3,6 +3,7 @@ import { NemaSquid } from "@/components/illustrations/NemaSquid";
 import { networkLabel } from "@/config/network.mts";
 import { MobileMenu } from "./MobileMenu";
 import { NavAction } from "./NavAction";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const NAV_LINKS = [
   { href: "/app", label: "The Vault" },
@@ -31,6 +32,7 @@ export function Nav({ network }: { network: string }) {
           <span className="rounded border border-paper/50 px-2 py-1 text-xs text-paper">
             {networkLabel(network)}
           </span>
+          <ThemeToggle />
           <NavAction />
           <MobileMenu links={NAV_LINKS} />
         </div>

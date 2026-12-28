@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { NemaSquidHead } from "./NemaSquid";
+import { palette } from "@/design/palette";
 
-const INK = "#0B0F1A";
-const ORANGE = "#FF7A1A";
+const INK = palette.ink;
+const ORANGE = palette.orange;
 
 /**
  * The squid's four arms, all leaving its head at the button's left end.

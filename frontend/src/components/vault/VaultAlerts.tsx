@@ -57,7 +57,7 @@ export function VaultAlerts() {
           Email address
           <input className="rounded border border-current px-3 py-2" name="email" type="email" autoComplete="email" maxLength={254} required />
         </label>
-        <button className="rounded bg-brand px-4 py-2 text-white disabled:opacity-60" disabled={pending}>
+        <button className="rounded bg-ocean px-4 py-2 text-paper disabled:opacity-60" disabled={pending}>
           {pending ? "Verifying…" : "Subscribe"}
         </button>
       </form>
