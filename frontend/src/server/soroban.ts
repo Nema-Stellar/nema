@@ -8,6 +8,7 @@ import {
   scValToNative,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { clientOptions } from "../config/network.mts";
 import { KeypairSigner, type AssembledTransaction, type Result } from "@stellar/stellar-sdk/contract";
 import { unwrap, vaultClient } from "../contracts/clients";
 import { getConfig } from "./runtime";
@@ -16,7 +17,8 @@ let rpcServer: rpc.Server | undefined;
 let readSource: Account | undefined;
 
 export function getRpc(): rpc.Server {
-  if (!rpcServer) rpcServer = new rpc.Server(getConfig().deployment.rpcUrl);
+  const { rpcUrl } = getConfig().deployment;
+  if (!rpcServer) rpcServer = new rpc.Server(rpcUrl, clientOptions(rpcUrl));
   return rpcServer;
 }
 

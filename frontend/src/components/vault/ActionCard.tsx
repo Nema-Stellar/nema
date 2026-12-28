@@ -6,6 +6,7 @@ import { Caps } from "@/components/ui/Caps";
 import { Card, InfoTip } from "@/components/ui/Card";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { useWallet } from "@/components/wallet/WalletProvider";
+import { networkLabel } from "@/config/network.mts";
 import { config, explorer } from "@/lib/config";
 import { formatAmount, parseAmount } from "@/lib/format";
 import {
@@ -108,7 +109,7 @@ export function ActionCard({
   const needsSetup = status && (!ready || (status.usdt0 === 0n && status.nusdt0 === 0n));
 
   let problem: string | null = null;
-  if (wrongNetwork) problem = `Switch wallet to ${config.network === "testnet" ? "Testnet" : "Mainnet"}`;
+  if (wrongNetwork) problem = `Switch wallet to ${networkLabel(config.network)}`;
   else if (input && amount === null) problem = "Enter a valid amount";
   else if (amount && amount > balance) problem = `Not enough ${inSymbol}`;
   else if (depositsBlocked)
@@ -136,16 +137,29 @@ export function ActionCard({
       <div className="-mx-5 -mt-5 mb-5 border-b-2 border-ink sm:-mx-6 sm:-mt-6">
         <VaultScene mode={mode} phase={tx.phase} celebrate={tx.phase === "done" ? tx.hash : null} />
       </div>
-      <div className="grid grid-cols-2 overflow-hidden rounded-[4px] border-2 border-ink" role="tablist">
+      <div className="grid grid-cols-2 overflow-hidden rounded-[4px] border-2 border-ink" role="tablist" aria-label="Deposit or withdraw">
         {(["deposit", "withdraw"] as const).map((m) => (
           <button
             key={m}
+            type="button"
             role="tab"
+            id={`vault-tab-${m}`}
+            aria-controls="vault-action-panel"
             aria-selected={mode === m}
+            tabIndex={mode === m ? 0 : -1}
             onClick={() => {
               setMode(m);
               setInput("");
               tx.reset();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+              event.preventDefault();
+              const next = event.key === "ArrowLeft" || event.key === "Home" ? "deposit" : "withdraw";
+              setMode(next);
+              setInput("");
+              tx.reset();
+              document.getElementById(`vault-tab-${next}`)?.focus();
             }}
             className={`label h-11 text-[18px] transition ${
               mode === m ? "bg-navy text-paper" : "bg-surface text-muted hover:text-ink"
@@ -156,6 +170,7 @@ export function ActionCard({
         ))}
       </div>
 
+      <div id="vault-action-panel" role="tabpanel" aria-labelledby={`vault-tab-${mode}`}>
       {!address ? (
         <div className="flex flex-col items-center py-8 text-center">
           <p className="max-w-[16rem] text-[15px] text-muted">Connect a Stellar wallet to deposit or withdraw.</p>
@@ -252,6 +267,7 @@ export function ActionCard({
           </p>
         </div>
       )}
+      </div>
     </Card>
   );
 }

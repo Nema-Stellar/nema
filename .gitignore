@@ -18,3 +18,7 @@ supabase/*.local.sql
 # Submission form answers: never committed
 basvuru.txt
 demovideo.txt
+
+# Local network deployment (make dev)
+deployments/local.json
+deployments/local.env

@@ -36,6 +36,7 @@
   --on-loss: #fff4e0;
   --on-clown: #0b1e4a;
   --clown-text: #9a3412;
+  --accent-text: var(--clown-text);
   --chart-deposit: #0b6b3a;
   --chart-deposit-soft: #8fd4ad;
   --chart-withdraw-soft: #9db8ff;
@@ -91,6 +92,7 @@
   --on-loss: #0b1e4a;
   --on-clown: #0b1e4a;
   --clown-text: #ffb27a;
+  --accent-text: var(--clown-text);
   --chart-deposit: #8fefb0;
   --chart-deposit-soft: #8fefb0;
   --chart-withdraw-soft: #d5def2;
@@ -145,6 +147,7 @@
   --color-clown-text: var(--clown-text);
   --color-gain-bright: var(--gain-bright);
   --color-loss-bright: var(--loss-bright);
+  --color-accent-text: var(--accent-text);
 
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: var(--font-comic), "Arial Black", sans-serif;

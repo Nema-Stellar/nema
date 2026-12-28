@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Networks } from "@creit.tech/stellar-wallets-kit/types";
+import type { ModuleInterface, Networks } from "@creit.tech/stellar-wallets-kit/types";
 import { config } from "@/lib/config";
 import { e2eMocksEnabled } from "@/lib/e2e";
+import { WalletPicker, type WalletChoice } from "./WalletPicker";
 
 type Kit = typeof import("@creit.tech/stellar-wallets-kit/sdk").StellarWalletsKit;
 
@@ -38,6 +39,9 @@ function storage(action: "get" | "set", value?: string | null) {
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const kitRef = useRef<Kit | null>(null);
+  const modulesRef = useRef<ModuleInterface[]>([]);
+  const pickerWait = useRef<{ resolve: (id: string) => void; reject: (error: Error) => void } | null>(null);
+  const [picker, setPicker] = useState<WalletChoice[] | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [walletNetwork, setWalletNetwork] = useState<{ name: string; passphrase: string } | null>(null);
@@ -66,6 +70,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         selectedWalletId: savedWallet ?? undefined,
       });
       kitRef.current = StellarWalletsKit;
+      modulesRef.current = modules;
 
       if (savedWallet && !e2eMocksEnabled()) {
         const restored = await StellarWalletsKit.getAddress().catch(() => null);
@@ -112,19 +117,21 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     const kit = kitRef.current;
     if (!kit) return;
 
-    // Skip the modal in E2E: select the mock module and fetch its address.
-    if (e2eMocksEnabled()) {
-      const { MOCK_WALLET_ID } = await import("@/testing/mockWalletModule");
-      kit.setWallet(MOCK_WALLET_ID);
-      const { address: next } = await kit.fetchAddress();
-      storage("set", MOCK_WALLET_ID);
-      setAddress(next);
-      return;
-    }
-
-    const { address } = await kit.authModal();
-    storage("set", kit.selectedModule.productId);
-    setAddress(address);
+    const choices = await Promise.all(
+      modulesRef.current.map(async (mod) => ({
+        id: mod.productId,
+        name: mod.productName,
+        available: await mod.isAvailable().catch(() => false),
+      })),
+    );
+    const walletId = await new Promise<string>((resolve, reject) => {
+      pickerWait.current = { resolve, reject };
+      setPicker(choices);
+    });
+    kit.setWallet(walletId);
+    const { address: next } = await kit.fetchAddress();
+    storage("set", walletId);
+    setAddress(next);
   }, []);
 
   const disconnect = useCallback(async () => {
@@ -164,7 +171,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }),
     [address, ready, wrong, walletNetwork, checkNetwork, connect, disconnect, sign, signMessage],
   );
-  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+  return (
+    <WalletContext.Provider value={value}>
+      {children}
+      {picker && (
+        <WalletPicker
+          wallets={picker}
+          onSelect={(id) => {
+            pickerWait.current?.resolve(id);
+            pickerWait.current = null;
+            setPicker(null);
+          }}
+          onClose={() => {
+            pickerWait.current?.reject(new Error("The user closed the wallet dialog."));
+            pickerWait.current = null;
+            setPicker(null);
+          }}
+        />
+      )}
+    </WalletContext.Provider>
+  );
 }
 
 export function useWallet() {

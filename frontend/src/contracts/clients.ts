@@ -4,7 +4,7 @@
  * change breaks the type checker instead of silently shipping bad XDR.
  */
 import type { ClientOptions, Result } from "@stellar/stellar-sdk/contract";
-import type { Deployment } from "../config/network.mts";
+import { clientOptions, parseNetwork, type Deployment } from "../config/network.mts";
 import testnet from "../config/testnet.json";
 import { getConfig, isConfigReady } from "../server/runtime";
 import { Client as VaultClient } from "./vault/src/index";
@@ -40,9 +40,11 @@ function deployment(): Deployment {
     if (node?.textContent) return JSON.parse(node.textContent) as Deployment;
   }
   if (isConfigReady()) return getConfig().deployment;
-  const network = process.env.NEMA_NETWORK;
-  const override =
-    network === "mainnet" ? process.env.NEMA_MAINNET_DEPLOYMENT_JSON : process.env.NEMA_TESTNET_DEPLOYMENT_JSON;
+  const override = {
+    mainnet: process.env.NEMA_MAINNET_DEPLOYMENT_JSON,
+    testnet: process.env.NEMA_TESTNET_DEPLOYMENT_JSON,
+    local: process.env.NEMA_LOCAL_DEPLOYMENT_JSON,
+  }[parseNetwork(process.env.NEMA_NETWORK)];
   return (override ? JSON.parse(override) : testnet) as Deployment;
 }
 
@@ -51,6 +53,7 @@ function network() {
   return {
     rpcUrl: current.rpcUrl,
     networkPassphrase: current.networkPassphrase,
+    ...clientOptions(current.rpcUrl),
   };
 }
 

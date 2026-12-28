@@ -132,7 +132,8 @@ export function PriceChart({
   const priceChange = view === "vault" && first && last ? ((last - first) / first) * 100 : null;
 
   const textAltRows = useMemo(() => {
-    if (view !== "you" || !summary || points.length === 0) return [];
+    if (points.length === 0) return [];
+    if (view === "you" && !summary) return [];
     // Keep the text alternative short: first, mid, last, plus any event markers.
     const picks = new Set<number>([0, Math.floor((points.length - 1) / 2), points.length - 1]);
     points.forEach((p, i) => {
@@ -358,7 +359,7 @@ export function PriceChart({
           </div>
           {textAltRows.length > 0 && (
             <table className="sr-only">
-              <caption>Your vault position value over time</caption>
+              <caption>{view === "you" ? "Your vault position value over time" : "nUSDT0 share price over time"}</caption>
               <thead>
                 <tr>
                   <th scope="col">When</th>
