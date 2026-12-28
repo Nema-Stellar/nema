@@ -8,6 +8,8 @@ import {
   scValToNative,
   type xdr,
 } from "@stellar/stellar-sdk";
+import { KeypairSigner, type AssembledTransaction, type Result } from "@stellar/stellar-sdk/contract";
+import { unwrap, vaultClient } from "../contracts/clients";
 import { getConfig } from "./runtime";
 
 let rpcServer: rpc.Server | undefined;
@@ -23,7 +25,7 @@ function source(): Account {
   return readSource;
 }
 
-/** Read-only contract call through simulation. Returns the native JS value. */
+/** Read-only call for contracts without generated Nema bindings (SAC tokens). */
 export async function read<T = unknown>(contractId: string, method: string, args: xdr.ScVal[] = []): Promise<T> {
   const { networkPassphrase } = getConfig().deployment;
   const tx = new TransactionBuilder(source(), { fee: BASE_FEE, networkPassphrase })
@@ -40,30 +42,32 @@ export async function read<T = unknown>(contractId: string, method: string, args
   return scValToNative(sim.result.retval) as T;
 }
 
-/** Signs and submits a contract call, waiting for the final status. */
-export async function invoke(signer: Keypair, contractId: string, method: string, args: xdr.ScVal[] = []) {
+/**
+ * Signs and submits a vault write via the generated Client, waiting for the
+ * final status. Prefer typed Client methods at the call site; this helper only
+ * covers the shared sign-and-send + unwrap pattern for the keeper.
+ */
+export async function sendVault<T>(
+  signer: Keypair,
+  build: (client: ReturnType<typeof vaultClient>) => Promise<AssembledTransaction<Result<T> | T>>,
+): Promise<{ hash: string; result: T }> {
   const { networkPassphrase } = getConfig().deployment;
-  const server = getRpc();
-  const account = await server.getAccount(signer.publicKey());
-  const built = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase })
-    .addOperation(new Contract(contractId).call(method, ...args))
-    .setTimeout(60)
-    .build();
-  const tx = await server.prepareTransaction(built);
-  tx.sign(signer);
-
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === "ERROR") {
-    throw new Error(`${method} rejected: ${sent.errorResult?.toXDR("base64") ?? "unknown"}`);
+  const client = vaultClient({
+    publicKey: signer.publicKey(),
+    signTransaction: new KeypairSigner(signer, networkPassphrase),
+  });
+  const assembled = await build(client);
+  const sent = await assembled.signAndSend({ force: true });
+  const hash = sent.sendTransactionResponse?.hash;
+  if (!hash) {
+    throw new Error("transaction submitted without a hash");
   }
-  const final = await server.pollTransaction(sent.hash, { attempts: 30 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`${method} ${final.status} (${sent.hash})`);
-  }
-  return {
-    hash: sent.hash,
-    result: final.returnValue ? scValToNative(final.returnValue) : undefined,
-  };
+  const raw = sent.result as Result<T> | T;
+  const result =
+    raw !== null && typeof raw === "object" && "unwrap" in (raw as object)
+      ? unwrap(raw as Result<T>)
+      : (raw as T);
+  return { hash, result };
 }
 
 /** JSON-safe copy: bigints become strings. */

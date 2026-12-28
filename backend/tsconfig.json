@@ -10,7 +10,19 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"],
+      "@stellar/stellar-sdk/contract": ["./node_modules/@stellar/stellar-sdk/lib/esm/contract/index.d.ts"],
+      "@stellar/stellar-sdk/rpc": ["./node_modules/@stellar/stellar-sdk/lib/esm/rpc/index.d.ts"],
+      "buffer": ["./node_modules/buffer"],
+      "zod": ["./node_modules/zod"],
+      "hono": ["./node_modules/hono"],
+      "hono/*": ["./node_modules/hono/*"],
+      "@hono/node-server": ["./node_modules/@hono/node-server"],
+      "@hono/node-server/*": ["./node_modules/@hono/node-server/*"]
+    }
   },
   "include": [
     "src",
@@ -28,6 +40,7 @@
     "../frontend/src/server/snapshots.ts",
     "../frontend/src/server/soroban.ts",
     "../frontend/src/server/store.ts",
-    "../frontend/src/server/vault.ts"
+    "../frontend/src/server/vault.ts",
+    "../frontend/src/contracts/clients.ts"
   ]
 }
