@@ -67,7 +67,7 @@ export function ThemeToggle() {
     <button
       type="button"
       className="label rounded border border-paper/50 px-2 py-1 text-xs text-paper"
-      aria-label={`${label}. Activate to change.`}
+      aria-label={`${label}. Activate to change the colour theme.`}
       onClick={() => {
         const next = NEXT[preference];
         try {
