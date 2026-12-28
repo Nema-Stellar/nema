@@ -27,7 +27,7 @@ export function LocaleSwitcher({ className = "" }: { className?: string }) {
           key={locale}
           type="button"
           lang={locale}
-          aria-label={t(locale)}
+          aria-label={`${t(locale)} (${locale})`}
           aria-pressed={locale === current}
           disabled={pending}
           onClick={() => {
