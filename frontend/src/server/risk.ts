@@ -7,10 +7,11 @@
  * Alerts go to the log and, if configured, a webhook (at most every 6 hours
  * per alert).
  */
-import { type Keypair, nativeToScVal } from "@stellar/stellar-sdk";
+import { type Keypair } from "@stellar/stellar-sdk";
+import { strategyClient, unwrap, vaultClient } from "../contracts/clients";
 import { logger } from "./log";
 import { getConfig } from "./runtime";
-import { invoke, read } from "./soroban";
+import { sendVault } from "./soroban";
 import { kv } from "./store";
 
 const log = logger("risk");
@@ -33,16 +34,21 @@ async function alert(key: string, message: string) {
 }
 
 export async function watchRisk(signer: Keypair) {
-  const { contracts } = getConfig().deployment;
-  const strategies = await read<{ address: string }[]>(contracts.vault, "strategies");
-  const impaired = await read<string[]>(contracts.vault, "impaired_strategies").catch(() => null);
+  const v = vaultClient();
+  const strategies = (await v.strategies()).result;
+  const impaired = await v
+    .impaired_strategies()
+    .then((tx) => tx.result)
+    .catch(() => null);
 
   for (const { address } of strategies) {
     if (impaired?.includes(address)) continue;
-    const answers = await read<bigint>(address, "balance").then(
-      () => true,
-      () => false,
-    );
+    const answers = await strategyClient(address)
+      .balance()
+      .then(
+        () => true,
+        () => false,
+      );
     if (answers) continue;
     if (impaired === null) {
       // v1 vault: no on-chain remedy; a human has to act.
@@ -50,7 +56,7 @@ export async function watchRisk(signer: Keypair) {
       continue;
     }
     try {
-      await invoke(signer, contracts.vault, "report_unavailable", [nativeToScVal(address, { type: "address" })]);
+      await sendVault(signer, (client) => client.report_unavailable({ strategy: address }));
       await alert(
         `unavailable:${address}`,
         `strategy ${address} stopped answering; reported, withdrawals reopened from cash`,
@@ -64,7 +70,7 @@ export async function watchRisk(signer: Keypair) {
   }
 
   // The share price only ever rises; a drop means a strategy lost money.
-  const price = await read<bigint>(contracts.vault, "share_price");
+  const price = unwrap((await v.share_price()).result);
   const peak = await kv.get<{ price: string }>("risk:peak-price");
   if (peak && price < BigInt(peak.price)) {
     await alert("price-drop", `share price fell from ${peak.price} to ${price} (stroops); check the strategies`);
