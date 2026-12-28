@@ -118,7 +118,7 @@ export function Allocation({
           </li>
         ))}
         {!aquariusLive && (
-          <li className="flex items-center gap-3 py-3 opacity-60">
+          <li className="flex items-center gap-3 py-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-line" />
             <div className="min-w-0 flex-1">
               <div className="text-[15px] font-medium">Aquarius USDT0/USDC LP</div>

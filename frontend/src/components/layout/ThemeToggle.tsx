@@ -61,11 +61,13 @@ const NEXT: Record<ThemePreference, ThemePreference> = {
 export function ThemeToggle() {
   const preference = useSyncExternalStore(subscribe, readPreference, () => "system" as const);
 
+  const label = preference === "system" ? "Theme: auto" : preference === "dark" ? "Theme: dark" : "Theme: light";
+
   return (
     <button
       type="button"
       className="label rounded border border-paper/50 px-2 py-1 text-xs text-paper"
-      aria-label={`Colour theme: ${preference}. Activate to change.`}
+      aria-label={`${label}. Activate to change.`}
       onClick={() => {
         const next = NEXT[preference];
         try {
@@ -77,7 +79,7 @@ export function ThemeToggle() {
         emit();
       }}
     >
-      {preference === "system" ? "Theme: auto" : preference === "dark" ? "Theme: dark" : "Theme: light"}
+      {label}
     </button>
   );
 }
