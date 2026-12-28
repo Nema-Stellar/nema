@@ -17,6 +17,10 @@ const LABELS: Record<string, string> = { testnet: "Testnet", mainnet: "Mainnet",
 /** The network's name as shown to people. */
 export const networkLabel = (network: string) => LABELS[network] ?? network;
 
+/** The `common` translation key that names the network. */
+export const networkKey = (network: string) =>
+  network === "mainnet" || network === "local" ? network : "testnet";
+
 /** Networks where XLM is free and the assets are ours to mint: testnet, and the local Quickstart container. */
 export const isTestNetwork = (network: string) => network === "testnet" || network === "local";
 

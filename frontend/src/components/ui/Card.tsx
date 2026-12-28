@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 import { Caps } from "./Caps";
 
@@ -8,11 +9,12 @@ export function Card({ className = "", ...props }: ComponentProps<"div">) {
 
 /** Small "?" that reveals `children` on hover, or on tap/focus on touch screens. */
 export function InfoTip({ children, align = "left" }: { children: ReactNode; align?: "left" | "right" }) {
+  const t = useTranslations("common");
   return (
     <span className="group relative inline-flex">
       <button
         type="button"
-        aria-label="More info"
+        aria-label={t("moreInfo")}
         className="grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-current text-[11px] font-bold leading-none opacity-60 transition hover:opacity-100 focus-visible:opacity-100"
       >
         ?

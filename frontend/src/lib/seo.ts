@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import en from "../../messages/en.json";
 
 const FALLBACK_SITE_URL = "http://localhost:3000";
 
@@ -50,20 +51,12 @@ export function pageMetadata({ title, description, path }: Page): Metadata {
   };
 }
 
+export const PAGE_PATHS = { home: "/", vault: "/app", transparency: "/transparency" } as const;
+export type PageKey = keyof typeof PAGE_PATHS;
+
+/** English metadata. Pages use `localizedMetadata`, which follows the visitor's locale. */
 export const pages = {
-  home: pageMetadata({
-    title: "Nema · USDT0 Yield Vault",
-    description: "Deposit USDT0, hold nUSDT0, earn while you chill. The first USDT0 yield vault on Stellar.",
-    path: "/",
-  }),
-  vault: pageMetadata({
-    title: "Vault · Nema",
-    description: "Deposit USDT0 and earn yield with nUSDT0.",
-    path: "/app",
-  }),
-  transparency: pageMetadata({
-    title: "Transparency · Nema",
-    description: "Contracts, admin powers and safety parameters of the Nema vault.",
-    path: "/transparency",
-  }),
+  home: pageMetadata({ ...en.seo.home, path: PAGE_PATHS.home }),
+  vault: pageMetadata({ ...en.seo.vault, path: PAGE_PATHS.vault }),
+  transparency: pageMetadata({ ...en.seo.transparency, path: PAGE_PATHS.transparency }),
 } as const;

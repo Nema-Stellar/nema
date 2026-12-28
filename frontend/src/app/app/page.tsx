@@ -1,8 +1,8 @@
-import { pages } from "@/lib/seo";
+import { localizedMetadata } from "@/i18n/metadata";
 import { VaultAlerts } from "@/components/vault/VaultAlerts";
 import { VaultApp } from "@/components/vault/VaultApp";
 
-export const metadata = pages.vault;
+export const generateMetadata = () => localizedMetadata("vault");
 
 export default function VaultPage() {
   return <><VaultApp /><VaultAlerts /></>;

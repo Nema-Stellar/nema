@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
 import { palette } from "@/design/palette";
 
@@ -25,6 +26,7 @@ function Coin({ r = 7 }: { r?: number }) {
 
 /** 01 — Funds live in the contract: a locked chest; the team's hand can't reach it. */
 export function NonCustodialArt() {
+  const t = useTranslations("safety");
   const reduced = useReducedMotion();
   return (
     <svg viewBox="0 0 200 110" className={ART} aria-hidden>
@@ -46,7 +48,7 @@ export function NonCustodialArt() {
           fill={INK}
           fontFamily="ui-monospace, monospace"
         >
-          CONTRACT
+          {t("artContract")}
         </text>
       </g>
       {/* A hand reaching in and bouncing off */}
@@ -70,6 +72,7 @@ export function NonCustodialArt() {
 
 /** 02 — Pause stops deposits, never withdrawals: one pipe paused, one still flowing. */
 export function WithdrawalsOpenArt() {
+  const t = useTranslations("safety");
   const reduced = useReducedMotion();
   return (
     <svg viewBox="0 0 200 110" className={ART} aria-hidden>
@@ -99,12 +102,12 @@ export function WithdrawalsOpenArt() {
         fillOpacity={0.6}
         fontFamily="ui-monospace, monospace"
       >
-        DEPOSIT · PAUSED
+        {t("artDepositPaused")}
       </text>
       {/* Withdraw pipe, flowing */}
       <rect x={12} y={70} width={176} height={20} rx={10} fill="none" stroke={GREEN} strokeWidth={2.5} />
       <text x={14} y={104} fontSize={9} fontWeight={700} fill={GREEN} fontFamily="ui-monospace, monospace">
-        WITHDRAW · ALWAYS OPEN
+        {t("artWithdrawOpen")}
       </text>
       {!reduced &&
         [0, 0.7, 1.4].map((delay) => (
@@ -183,6 +186,7 @@ export function PegGuardArt() {
 
 /** 04 — Caps and a timelock: sand running through an hourglass beside a capped bar. */
 export function CapsTimelockArt() {
+  const t = useTranslations("safety");
   const reduced = useReducedMotion();
   return (
     <svg viewBox="0 0 200 110" className={ART} aria-hidden>
@@ -209,7 +213,7 @@ export function CapsTimelockArt() {
       />
       <path d="M18 38 L52 38" stroke={RED} strokeWidth={3} strokeDasharray="4 3" />
       <text x={56} y={41} fontSize={9} fontWeight={700} fill={RED} fontFamily="ui-monospace, monospace">
-        CAP
+        {t("artCap")}
       </text>
       {/* Hourglass */}
       <g transform="translate(138 18)" strokeLinejoin="round">

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { accountStatus, readableError, type AccountStatus } from "@/lib/stellar";
+import { accountStatus, errorKey, type AccountStatus } from "@/lib/stellar";
+import type { UserErrorKey } from "@/lib/userError";
 
 /** Horizon view of the connected account: existence, trustlines, balances. */
 export function useAccount(address: string | null) {
@@ -39,7 +40,7 @@ export type TxPhase = "idle" | "building" | "signing" | "submitting" | "done" | 
 /** Runs one wallet transaction at a time and tracks its phase. */
 export function useTx() {
   const [phase, setPhase] = useState<TxPhase>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UserErrorKey | null>(null);
   const [hash, setHash] = useState<string | null>(null);
 
   const run = useCallback(
@@ -60,7 +61,7 @@ export function useTx() {
         setPhase("done");
         return true;
       } catch (err) {
-        setError(readableError(err));
+        setError(errorKey(err));
         setPhase("error");
         return false;
       }

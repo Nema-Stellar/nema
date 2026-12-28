@@ -1,4 +1,4 @@
-import { pages } from "@/lib/seo";
+import { localizedMetadata } from "@/i18n/metadata";
 import { isTestNetwork, networkLabel } from "@/config/network.mts";
 import { config } from "@/lib/config";
 import { Hero } from "@/components/landing/Hero";
@@ -7,7 +7,7 @@ import { IdleStats } from "@/components/landing/IdleStats";
 import { FinalCta, Safety } from "@/components/landing/Safety";
 import { YieldSources } from "@/components/landing/YieldSources";
 
-export const metadata = pages.home;
+export const generateMetadata = () => localizedMetadata("home");
 
 export default function Home() {
   return (
