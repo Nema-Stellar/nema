@@ -1,5 +1,6 @@
 import "./test/env";
 import "./test/install-mocks";
+import "./test/boot";
 import assert from "node:assert/strict";
 import { Account, Horizon, Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";

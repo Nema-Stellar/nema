@@ -5,6 +5,7 @@ import { z } from "zod";
 import { config } from "./config";
 import { db, must, VAULT } from "./db";
 import { kv } from "./store";
+import { unwrap, vaultClient } from "../contracts/clients";
 import { read } from "./soroban";
 import { alertChallenge, alertTransition, verifyAlertSignature, type AlertState } from "./vault-alert-policy";
 
@@ -113,16 +114,17 @@ vaultAlerts.post("/unsubscribe/:token", async c => {
 
 export async function deliverVaultAlerts() {
   if (!enabled || !(await kv.lease("vault-alert-tick", 8 * 60_000))) return;
-  const [paused, rawGuard, impaired, price] = await Promise.all([
-    read<boolean>(VAULT, "is_paused"),
-    read<string | [string]>(VAULT, "guard_status"),
-    read<string[]>(VAULT, "impaired_strategies").catch(() => undefined),
-    read<bigint>(VAULT, "share_price").catch(() => null),
+  const vault = vaultClient();
+  const [paused, guard, impaired, price] = await Promise.all([
+    vault.is_paused().then((tx) => tx.result),
+    vault.guard_status().then((tx) => tx.result),
+    vault.impaired_strategies().then((tx) => tx.result).catch(() => undefined),
+    vault.share_price().then((tx) => unwrap(tx.result)).catch(() => null),
   ]);
   const previous = must(await db().from("vault_alert_state").select("state,revision").eq("vault", VAULT).maybeSingle());
   const current: AlertState = {
     paused,
-    guard: Array.isArray(rawGuard) ? rawGuard[0] : rawGuard,
+    guard: guard.tag,
     impaired: impaired ?? previous?.state?.impaired ?? [],
     price: price?.toString() ?? null,
   };

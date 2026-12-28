@@ -37,9 +37,11 @@ HackMeridian 2026 · Lisbon. Product decisions live in `NEMA_BRIEF.md`; the buil
 | `sdk` | `@nema/earn-sdk`: TypeScript SDK and embeddable `<nema-earn>` widget for wallets (see `sdk/README.md`) |
 | `docs/threat-model.md` | Actors, trust assumptions, attack scenarios, and which test covers each |
 | `docs/audit-scope.md` | Contracts in scope, commit, build commands, known issues |
+| `frontend/src/contracts` | Generated TypeScript clients (`stellar contract bindings typescript`) for vault, strategies, and mocks |
 | `scripts/deploy-testnet.sh` | Full testnet deployment; writes `deployments/testnet.json` |
 | `scripts/deploy-local.sh` | The same deployment on a local network, plus seeded data |
 | `scripts/dev.sh`, `Makefile` | One-command local stack (`make dev`) |
+| `scripts/generate-bindings.sh` | Builds contracts and regenerates `frontend/src/contracts` |
 
 ## Run it
 
@@ -58,8 +60,9 @@ The **Vercel / Next.js runtime is canonical**. Keeper, indexer, vault reader, fa
 ### Run it on testnet
 
 ```bash
-# 1. Contracts: test and build
-cd contracts && cargo test && stellar contract build
+# 1. Contracts: test, build, and refresh TypeScript bindings
+cd contracts && cargo test
+cd .. && ./scripts/generate-bindings.sh
 
 # 2. Deploy everything to testnet (fresh issuers each run, ~1 min)
 ./scripts/deploy-testnet.sh
