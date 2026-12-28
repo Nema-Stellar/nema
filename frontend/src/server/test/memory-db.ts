@@ -106,7 +106,7 @@ function from(name: string) {
   };
 
   const api = {
-    select() {
+    select(_columns?: string) {
       state.returning = true;
       return api;
     },
@@ -199,4 +199,162 @@ export const kv = {
 
 export function holdLease(key: string) {
   leases.set(key, Date.now());
+}
+
+type SnapshotRow = { t: number; share_price: string; total_assets: string; total_shares: string };
+type EventRow = {
+  id: string;
+  kind: "deposit" | "withdraw" | "rebalance" | "harvest" | "fees_claimed";
+  account: string | null;
+  data: Record<string, string>;
+  tx_hash: string;
+  at: string;
+};
+
+const toSnapshot = (row: SnapshotRow) => ({
+  t: Number(row.t),
+  sharePrice: row.share_price,
+  totalAssets: row.total_assets,
+  totalShares: row.total_shares,
+});
+
+const toEvent = (row: EventRow) => ({
+  id: row.id,
+  kind: row.kind,
+  account: row.account ?? undefined,
+  data: row.data,
+  txHash: row.tx_hash,
+  at: row.at,
+});
+
+/** Test double for `createSupabaseStore`, backed by `memoryDb`. */
+export function createSupabaseStore() {
+  const db = memoryDb;
+  return {
+    kv,
+    snapshots: {
+      async insert(snapshot: { t: number; sharePrice: string; totalAssets: string; totalShares: string }) {
+        must(
+          await db().from("snapshots").insert({
+            vault: VAULT,
+            t: snapshot.t,
+            share_price: snapshot.sharePrice,
+            total_assets: snapshot.totalAssets,
+            total_shares: snapshot.totalShares,
+          }),
+        );
+      },
+      async list(sinceMs: number) {
+        const rows = must(
+          await db()
+            .from("snapshots")
+            .select("t, share_price, total_assets, total_shares")
+            .eq("vault", VAULT)
+            .gte("t", sinceMs)
+            .order("t"),
+        ) as SnapshotRow[];
+        return rows.map(toSnapshot);
+      },
+      async first() {
+        const row = must(
+          await db()
+            .from("snapshots")
+            .select("t, share_price, total_assets, total_shares")
+            .eq("vault", VAULT)
+            .order("t", { ascending: true })
+            .limit(1)
+            .maybeSingle(),
+        ) as SnapshotRow | null;
+        return row ? toSnapshot(row) : undefined;
+      },
+      async last() {
+        const row = must(
+          await db()
+            .from("snapshots")
+            .select("t, share_price, total_assets, total_shares")
+            .eq("vault", VAULT)
+            .order("t", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ) as SnapshotRow | null;
+        return row ? toSnapshot(row) : undefined;
+      },
+    },
+    events: {
+      async getCursor() {
+        return (await kv.get<{ cursor?: string }>("activity"))?.cursor;
+      },
+      async setCursor(cursor: string | undefined) {
+        await kv.set("activity", { cursor });
+      },
+      async upsert(
+        events: Array<{
+          id: string;
+          kind: EventRow["kind"];
+          account?: string;
+          data: Record<string, string>;
+          txHash: string;
+          at: string;
+        }>,
+      ) {
+        if (!events.length) return;
+        must(
+          await db().from("vault_events").upsert(
+            events.map((event) => ({
+              id: event.id,
+              vault: VAULT,
+              kind: event.kind,
+              account: event.account ?? null,
+              data: event.data,
+              tx_hash: event.txHash,
+              at: event.at,
+            })),
+            { ignoreDuplicates: true },
+          ),
+        );
+      },
+      async recent(limit: number, kinds: EventRow["kind"][], account?: string) {
+        let query = db()
+          .from("vault_events")
+          .select("id, kind, account, data, tx_hash, at")
+          .eq("vault", VAULT)
+          .in("kind", kinds)
+          .order("at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(limit);
+        if (account) query = query.eq("account", account);
+        return (must(await query) as EventRow[]).map(toEvent);
+      },
+      async forAccount(account: string, kinds: EventRow["kind"][], limit: number) {
+        const rows = must(
+          await db()
+            .from("vault_events")
+            .select("id, kind, account, data, tx_hash, at")
+            .eq("vault", VAULT)
+            .eq("account", account)
+            .in("kind", kinds)
+            .order("at", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(limit),
+        ) as EventRow[];
+        return rows.map(toEvent);
+      },
+    },
+    faucet: {
+      async claim(key: string, now: Date, cooldownMs: number) {
+        const cutoff = new Date(now.getTime() - cooldownMs).toISOString();
+        await db().from("faucet_drips").upsert({ key, last_at: new Date(0).toISOString() }, { ignoreDuplicates: true });
+        const before = must(await db().from("faucet_drips").select("last_at").eq("key", key).single()) as { last_at: string };
+        const taken = must(
+          await db().from("faucet_drips").update({ last_at: now.toISOString() }).eq("key", key).lt("last_at", cutoff).select("key"),
+        ) as Row[] | null;
+        if ((taken ?? []).length > 0) return null;
+        const minutes = Math.ceil((new Date(before.last_at).getTime() + cooldownMs - now.getTime()) / 60_000);
+        return `Try again in ${Math.max(1, minutes)} min`;
+      },
+      async release(keys: string[]) {
+        await db().from("faucet_drips").update({ last_at: new Date(0).toISOString() }).in("key", keys);
+      },
+    },
+  };
 }

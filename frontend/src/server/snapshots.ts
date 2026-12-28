@@ -1,8 +1,7 @@
 /** Share-price samples for the price chart and realized APY. */
+import { unwrap, vaultClient } from "../contracts/clients";
 import { cached } from "./cache";
 import { logger } from "./log";
-import { getConfig } from "./runtime";
-import { read } from "./soroban";
 import { getStore, type Snapshot } from "./store";
 
 export type { Snapshot };
@@ -13,11 +12,11 @@ const MAX_POINTS = 600;
 const log = logger("snapshots");
 
 export async function recordSnapshot() {
-  const vault = getConfig().deployment.contracts.vault;
+  const v = vaultClient();
   const [sharePrice, totalAssets, totalShares] = await Promise.all([
-    read<bigint>(vault, "share_price"),
-    read<bigint>(vault, "total_assets"),
-    read<bigint>(vault, "total_shares"),
+    v.share_price().then((tx) => unwrap(tx.result)),
+    v.total_assets().then((tx) => unwrap(tx.result)),
+    v.total_shares().then((tx) => unwrap(tx.result)),
   ]);
   await getStore().snapshots.insert({
     t: Date.now(),

@@ -1,5 +1,6 @@
 import "./test/env";
 import "./test/install-mocks";
+import "./test/boot";
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { beforeEach, describe, it } from "node:test";
