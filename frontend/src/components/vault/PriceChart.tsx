@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { DegradedCard } from "@/components/ui/Degraded";
 import { type PositionSummary, type Snapshot, useApi } from "@/lib/api";
 import { formatMoment } from "@/lib/format";
+import { palette } from "@/design/palette";
 
 const RANGES = ["24h", "7d", "all"] as const;
 type Range = (typeof RANGES)[number];
@@ -25,7 +26,7 @@ interface Point {
   event?: { kind: "deposit" | "withdraw"; assets: number };
 }
 
-const EVENT_COLOR = { deposit: "#10b981", withdraw: "var(--ocean)" } as const;
+const EVENT_COLOR = { deposit: palette.chartDeposit, withdraw: "var(--ocean-deep)" } as const;
 
 /**
  * Position value over time for one wallet from the server value series, with
@@ -129,7 +130,8 @@ export function PriceChart({
   const priceChange = view === "vault" && first && last ? ((last - first) / first) * 100 : null;
 
   const textAltRows = useMemo(() => {
-    if (view !== "you" || !summary || points.length === 0) return [];
+    if (points.length === 0) return [];
+    if (view === "you" && !summary) return [];
     // Keep the text alternative short: first, mid, last, plus any event markers.
     const picks = new Set<number>([0, Math.floor((points.length - 1) / 2), points.length - 1]);
     points.forEach((p, i) => {
@@ -179,7 +181,7 @@ export function PriceChart({
             <Caps>{view === "you" ? t("yourValue") : t("sharePrice")}</Caps>
           </h3>
           <p
-            className={`tabular mt-0.5 text-[14px] font-semibold ${view === "you" ? "text-emerald-600" : "text-ink/70"}`}
+            className={`tabular mt-0.5 text-[14px] font-semibold ${view === "you" ? "text-gain" : "text-ink/70"}`}
           >
             {headline}
           </p>
@@ -225,8 +227,8 @@ export function PriceChart({
               >
                 <defs>
                   <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor={view === "you" ? "#10b981" : "var(--ocean)"} stopOpacity="0.25" />
-                    <stop offset="1" stopColor={view === "you" ? "#10b981" : "var(--ocean)"} stopOpacity="0" />
+                    <stop offset="0" stopColor={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"} stopOpacity="0.25" />
+                    <stop offset="1" stopColor={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"} stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {[0, 0.5, 1].map((f) => (
@@ -256,7 +258,7 @@ export function PriceChart({
                 <path
                   d={geo.line}
                   fill="none"
-                  stroke={view === "you" ? "#10b981" : "var(--ocean)"}
+                  stroke={view === "you" ? palette.chartDeposit : "var(--ocean-deep)"}
                   strokeWidth={2.5}
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
@@ -292,7 +294,7 @@ export function PriceChart({
               {hovered && (
                 <>
                   <span
-                    className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-paper"
+                    className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-surface"
                     style={{ left: `${(geo.sx(hovered.t) / W) * 100}%`, top: `${(geo.sy(hovered.v) / H) * 100}%` }}
                   />
                   <div
@@ -304,7 +306,7 @@ export function PriceChart({
                   >
                     <div className="text-paper/60">{formatMoment(hovered.t, true, locale)}</div>
                     {hovered.event && (
-                      <div style={{ color: hovered.event.kind === "deposit" ? "#6ee7b7" : "#9db8ff" }}>
+                      <div style={{ color: hovered.event.kind === "deposit" ? palette.chartDepositSoft : palette.chartWithdrawSoft }}>
                         {t(hovered.event.kind === "deposit" ? "depositedAmount" : "withdrewAmount", {
                           amount: format.decimal(hovered.event.assets, 2),
                         })}
@@ -356,7 +358,7 @@ export function PriceChart({
           </div>
           {textAltRows.length > 0 && (
             <table className="sr-only">
-              <caption>{t("caption")}</caption>
+              <caption>{view === "you" ? t("caption") : t("captionPrice")}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t("when")}</th>

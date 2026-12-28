@@ -3,6 +3,7 @@ import { History } from "@/components/transparency/History";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeeperHealth } from "@/components/transparency/KeeperHealth";
 import { Badge, Card } from "@/components/ui/Card";
+import { isTestNetwork } from "@/config/network.mts";
 import { config, explorer } from "@/lib/config";
 import { formatPct } from "@/lib/format";
 import { localizedMetadata } from "@/i18n/metadata";
@@ -24,7 +25,7 @@ export default function TransparencyPage() {
   const t = useTranslations("transparency");
   const locale = useLocale();
   const pct = (bps: number) => formatPct(bps / 100, 2, locale, 0);
-  const testnet = config.network === "testnet";
+  const testnet = isTestNetwork(config.network);
   const contracts = [
     { name: t("vaultName"), id: config.contracts.vault, note: t("vaultNote") },
     { name: t("xoxnoName"), id: config.contracts.strategyXoxno, note: t("xoxnoNote") },
@@ -42,7 +43,7 @@ export default function TransparencyPage() {
   return (
     <>
       <PageHeader kicker={t("kicker")} title={t("title")}>
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           {t("lead")}
         </p>
       </PageHeader>
@@ -51,7 +52,7 @@ export default function TransparencyPage() {
           <div className="flex items-center gap-2">
             <Badge tone="neutral">{t("demoBadge")}</Badge>
           </div>
-          <p className="mt-3 text-[16px] leading-relaxed text-ink">
+          <p className="mt-3 text-[16px] leading-relaxed text-on-clown">
             {t("demoBody")}
           </p>
         </Card>}
@@ -87,7 +88,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCan.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="text-ocean">•</span>
+                  <span className="text-ocean-deep">•</span>
                   {t(item)}
                 </li>
               ))}
@@ -98,7 +99,7 @@ export default function TransparencyPage() {
             <ul className="mt-4 space-y-2.5 text-[15px]">
               {adminCannot.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <span className="font-bold text-red-500">×</span>
+                  <span className="font-bold text-loss">×</span>
                   {t(item)}
                 </li>
               ))}

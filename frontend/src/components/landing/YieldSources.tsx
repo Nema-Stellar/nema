@@ -29,7 +29,7 @@ export function YieldSources() {
     <section className="grain bg-ocean">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
         <Reveal>
-          <SectionHeading eyebrow={t("eyebrow")} title={t("title")}>
+          <SectionHeading dark eyebrow={t("eyebrow")} title={t("title")}>
             {t("body")}
           </SectionHeading>
         </Reveal>

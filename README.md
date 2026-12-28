@@ -37,17 +37,32 @@ HackMeridian 2026 · Lisbon. Product decisions live in `NEMA_BRIEF.md`; the buil
 | `sdk` | `@nema/earn-sdk`: TypeScript SDK and embeddable `<nema-earn>` widget for wallets (see `sdk/README.md`) |
 | `docs/threat-model.md` | Actors, trust assumptions, attack scenarios, and which test covers each |
 | `docs/audit-scope.md` | Contracts in scope, commit, build commands, known issues |
+| `frontend/src/contracts` | Generated TypeScript clients (`stellar contract bindings typescript`) for vault, strategies, and mocks |
 | `scripts/deploy-testnet.sh` | Full testnet deployment; writes `deployments/testnet.json` |
+| `scripts/deploy-local.sh` | The same deployment on a local network, plus seeded data |
+| `scripts/dev.sh`, `Makefile` | One-command local stack (`make dev`) |
+| `scripts/generate-bindings.sh` | Builds contracts and regenerates `frontend/src/contracts` |
 
 ## Run it
 
-Prerequisites: Rust with the `wasm32v1-none` target, Stellar CLI ≥ 27, Node ≥ 20.
+With Docker, Rust (`wasm32v1-none` target), Stellar CLI ≥ 27 and Node ≥ 22 installed:
+
+```bash
+make dev      # local Stellar network, contracts, seeded data, web app + API on http://localhost:3000
+make e2e      # in another terminal: the scripted user journey
+```
+
+No testnet account or funds are needed. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setup,
+wallets on the local network, tests, pull requests and how to add a strategy.
 
 The **Vercel / Next.js runtime is canonical**. Keeper, indexer, vault reader, faucet and Soroban helpers live once in `frontend/src/server`. Storage is a single interface: Supabase `kv` (and related tables) on Vercel, in-memory (JSON files under `backend/data` for snapshots and events) for the Node process. Local `cd frontend && npm run dev` serves the UI and `/api` together.
 
+### Run it on testnet
+
 ```bash
-# 1. Contracts: test and build
-cd contracts && cargo test && stellar contract build
+# 1. Contracts: test, build, and refresh TypeScript bindings
+cd contracts && cargo test
+cd .. && ./scripts/generate-bindings.sh
 
 # 2. Deploy everything to testnet (fresh issuers each run, ~1 min)
 ./scripts/deploy-testnet.sh
@@ -154,6 +169,8 @@ their email. Alerts can be turned off from the unsubscribe link in any message.
 ## Select a Stellar network
 
 Set `NEMA_NETWORK=testnet` (the default) or `NEMA_NETWORK=mainnet` at runtime.
+`make dev` sets `NEMA_NETWORK=local` and `NEMA_LOCAL_DEPLOYMENT_JSON` for you; only a
+local record may use plain HTTP, and only on this machine.
 The Next.js server (canonical) ships a default testnet record and reads
 `NEMA_TESTNET_DEPLOYMENT_JSON` or `NEMA_MAINNET_DEPLOYMENT_JSON` from its
 runtime environment. The Node entry loads `deployments/<network>.json`; set

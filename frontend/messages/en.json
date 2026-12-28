@@ -8,6 +8,7 @@
     "next": "Next",
     "testnet": "Testnet",
     "mainnet": "Mainnet",
+    "local": "Local network",
     "noData": "no data",
     "notAvailable": "n/a",
     "squidTitle": "Nema the squid"
@@ -311,6 +312,7 @@
     "now": "now",
     "allTime": "All time",
     "caption": "Your vault position value over time",
+    "captionPrice": "nUSDT0 share price over time",
     "when": "When",
     "value": "Value (USDT0)",
     "note": "Note",

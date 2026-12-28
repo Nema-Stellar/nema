@@ -8,6 +8,7 @@ import { Caps } from "@/components/ui/Caps";
 import { Card, InfoTip } from "@/components/ui/Card";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { useWallet } from "@/components/wallet/WalletProvider";
+import { networkKey } from "@/config/network.mts";
 import { config, explorer } from "@/lib/config";
 import { amountInput, parseAmount } from "@/lib/format";
 import {
@@ -107,7 +108,7 @@ export function ActionCard({
   const needsSetup = status && (!ready || (status.usdt0 === 0n && status.nusdt0 === 0n));
 
   let problem: string | null = null;
-  if (wrongNetwork) problem = t("switchWallet", { network: c(config.network === "testnet" ? "testnet" : "mainnet") });
+  if (wrongNetwork) problem = t("switchWallet", { network: c(networkKey(config.network)) });
   else if (input && amount === null) problem = t("invalidAmount");
   else if (amount && amount > balance) problem = t("notEnough", { symbol: inSymbol });
   else if (depositsBlocked)
@@ -135,16 +136,29 @@ export function ActionCard({
       <div className="-mx-5 -mt-5 mb-5 border-b-2 border-ink sm:-mx-6 sm:-mt-6">
         <VaultScene mode={mode} phase={tx.phase} celebrate={tx.phase === "done" ? tx.hash : null} />
       </div>
-      <div className="grid grid-cols-2 overflow-hidden rounded-[4px] border-2 border-ink" role="tablist">
+      <div className="grid grid-cols-2 overflow-hidden rounded-[4px] border-2 border-ink" role="tablist" aria-label="Deposit or withdraw">
         {(["deposit", "withdraw"] as const).map((m) => (
           <button
             key={m}
+            type="button"
             role="tab"
+            id={`vault-tab-${m}`}
+            aria-controls="vault-action-panel"
             aria-selected={mode === m}
+            tabIndex={mode === m ? 0 : -1}
             onClick={() => {
               setMode(m);
               setInput("");
               tx.reset();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+              event.preventDefault();
+              const next = event.key === "ArrowLeft" || event.key === "Home" ? "deposit" : "withdraw";
+              setMode(next);
+              setInput("");
+              tx.reset();
+              document.getElementById(`vault-tab-${next}`)?.focus();
             }}
             className={`label h-11 text-[18px] transition ${
               mode === m ? "bg-navy text-paper" : "bg-surface text-muted hover:text-ink"
@@ -155,6 +169,7 @@ export function ActionCard({
         ))}
       </div>
 
+      <div id="vault-action-panel" role="tabpanel" aria-labelledby={`vault-tab-${mode}`}>
       {!address ? (
         <div className="flex flex-col items-center py-8 text-center">
           <p className="max-w-[16rem] text-[15px] text-muted">{t("connectHint")}</p>
@@ -166,7 +181,7 @@ export function ActionCard({
         <div className="mt-5 space-y-4">
           {needsSetup && !wrongNetwork && <Onboarding status={status} onChange={onSettled} />}
 
-          <div className="rounded-[4px] border-2 border-ink bg-paper p-4 focus-within:border-ocean">
+          <div className="rounded-[4px] border-2 border-ink bg-surface p-4 focus-within:border-ocean">
             <div className="flex items-center justify-between text-[13px] text-muted">
               <span>{mode === "deposit" ? t("youDeposit") : t("youReturn")}</span>
               <span className="tabular">{t("balance", { amount: format.amount(balance, 4) })}</span>
@@ -197,7 +212,7 @@ export function ActionCard({
                   disabled={balance <= 0n}
                   onClick={() => setInput(amountInput(value, format.locale))}
                   className={`label h-9 rounded-[3px] border-2 border-ink text-[15px] transition disabled:opacity-40 ${
-                    active ? "bg-navy text-paper" : "bg-paper hover:bg-surface-2"
+                    active ? "bg-navy text-paper" : "bg-surface hover:bg-surface-2"
                   }`}
                 >
                   {pct === 100 ? t("max") : format.pct(pct, 0)}
@@ -228,7 +243,7 @@ export function ActionCard({
           </TentacleGrip>
 
           {tx.phase === "done" && tx.hash && (
-            <p className="text-center text-[13px] text-emerald-600 dark:text-emerald-400">
+            <p className="text-center text-[13px] text-gain">
               {t("done")}{" "}
               <a href={explorer.tx(tx.hash)} target="_blank" rel="noreferrer" className="underline">
                 {t("viewTx")}
@@ -236,7 +251,7 @@ export function ActionCard({
             </p>
           )}
           {tx.error && (
-            <p role="alert" className="text-center text-[13px] text-red-500">
+            <p role="alert" className="text-center text-[13px] text-loss">
               {txErrors(tx.error)}
             </p>
           )}
@@ -251,6 +266,7 @@ export function ActionCard({
           </p>
         </div>
       )}
+      </div>
     </Card>
   );
 }

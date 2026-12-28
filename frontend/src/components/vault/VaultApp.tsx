@@ -125,7 +125,7 @@ export function VaultApp() {
         </div>
 
         {address && summary.data?.historyIncomplete && !outOfSync && (
-          <p className="mt-4 rounded-2xl border-2 border-ink/15 bg-paper px-4 py-3 text-[14px] text-muted">
+          <p className="mt-4 rounded-2xl border-2 border-ink/15 bg-surface px-4 py-3 text-[14px] text-muted">
             {t("historyIncomplete")}
           </p>
         )}

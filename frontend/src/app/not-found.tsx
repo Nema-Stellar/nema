@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <>
       <PageHeader kicker={t("notFoundKicker")} title={t("notFoundTitle")}>
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           {t("notFoundLead")}
         </p>
       </PageHeader>

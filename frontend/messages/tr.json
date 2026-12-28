@@ -8,6 +8,7 @@
     "next": "Sırada",
     "testnet": "Testnet",
     "mainnet": "Mainnet",
+    "local": "Yerel ağ",
     "noData": "veri yok",
     "notAvailable": "yok",
     "squidTitle": "Mürekkep balığı Nema"
@@ -311,6 +312,7 @@
     "now": "şimdi",
     "allTime": "Tüm zamanlar",
     "caption": "Kasa pozisyonunun zaman içindeki değeri",
+    "captionPrice": "nUSDT0 pay fiyatının zaman içindeki değeri",
     "when": "Zaman",
     "value": "Değer (USDT0)",
     "note": "Not",

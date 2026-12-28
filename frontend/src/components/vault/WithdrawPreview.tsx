@@ -31,7 +31,7 @@ export function WithdrawPreview({ state }: { state: WithdrawPreviewState }) {
       )}
 
       {state.status === "error" && (
-        <p role="alert" className="mt-3 text-red-500">
+        <p role="alert" className="mt-3 text-loss">
           {t("failed")}
         </p>
       )}
@@ -72,13 +72,13 @@ function Breakdown({ plan }: { plan: WithdrawPlan }) {
       )}
 
       {plan.unfunded > 0n && (
-        <p role="alert" className="mt-3 text-red-500">
+        <p role="alert" className="mt-3 text-loss">
           {t("unfunded", { amount: fmt(plan.unfunded) })}
         </p>
       )}
 
       {plan.impaired.length > 0 && (
-        <div className="mt-3 rounded-[3px] border-2 border-ink bg-paper p-3 text-ink">
+        <div className="mt-3 rounded-[3px] border-2 border-ink bg-surface p-3 text-ink">
           <p className="font-semibold">
             {t("impairedTitle", { names: plan.impaired.map((s) => s.name).join(", "), count: plan.impaired.length })}
           </p>

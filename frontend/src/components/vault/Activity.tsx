@@ -54,7 +54,7 @@ export function Activity({
         )}
       </div>
       {account && historyIncomplete && (
-        <p className="mt-3 rounded-[4px] border-2 border-ink/20 bg-paper px-3 py-2 text-[13px] text-muted">
+        <p className="mt-3 rounded-[4px] border-2 border-ink/20 bg-surface px-3 py-2 text-[13px] text-muted">
           {t("incomplete")}
         </p>
       )}
@@ -70,7 +70,7 @@ export function Activity({
               >
                 <span
                   className={`grid h-8 w-8 place-items-center rounded-full text-[15px] font-bold ${
-                    e.kind === "deposit" ? "bg-emerald-500/12 text-emerald-600" : "bg-ocean/10 text-ocean"
+                    e.kind === "deposit" ? "bg-gain-soft text-gain" : "bg-ocean/10 text-ocean-deep"
                   }`}
                 >
                   {e.kind === "deposit" ? "↓" : "↑"}

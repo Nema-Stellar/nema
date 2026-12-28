@@ -50,7 +50,7 @@ export function Safety() {
               {adminCan.map((item) => (
                 <li
                   key={item}
-                  className="label flex items-center gap-1.5 rounded-[3px] bg-emerald-400/15 px-2.5 py-1 text-[14px] text-emerald-300"
+                  className="label flex items-center gap-1.5 rounded-[3px] bg-gain-soft px-2.5 py-1 text-[14px] text-gain"
                 >
                   <span aria-hidden>✓</span> {t(item)}
                 </li>
@@ -58,7 +58,7 @@ export function Safety() {
               {adminCannot.map((item) => (
                 <li
                   key={item}
-                  className="label flex items-center gap-1.5 rounded-[3px] bg-red-500/15 px-2.5 py-1 text-[14px] text-red-300"
+                  className="label flex items-center gap-1.5 rounded-[3px] bg-loss-soft px-2.5 py-1 text-[14px] text-loss"
                 >
                   <span aria-hidden>✕</span> <span className="sr-only">{t("cannot")}</span> {t(item)}
                 </li>
@@ -72,14 +72,14 @@ export function Safety() {
   );
 }
 
-export function FinalCta({ testnet }: { testnet: boolean }) {
+export function FinalCta({ testNetwork }: { testNetwork?: string }) {
   const t = useTranslations("cta");
   const c = useTranslations("common");
   return (
     <section className="grain bg-clown">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:flex-row">
         <Reveal className="flex-1">
-          <p className="font-display text-[22px] uppercase text-ink sm:text-[28px]">{testnet ? t("testnetKicker") : t("mainnetKicker")}</p>
+          <p className="font-display text-[22px] uppercase text-on-clown sm:text-[28px]">{testNetwork ? t("testnetKicker") : t("mainnetKicker")}</p>
           <h2 className="mt-4">
             <Tape seed={41} tilt={-1}>
               <span className="block px-5 py-3 font-display text-[48px] uppercase leading-[0.9] text-clown sm:px-8 sm:py-5 sm:text-[92px]">
@@ -89,15 +89,15 @@ export function FinalCta({ testnet }: { testnet: boolean }) {
               </span>
             </Tape>
           </h2>
-          <p className="label mt-8 max-w-lg text-[22px] leading-tight text-ink">
-            {testnet ? t("testnetBody") : t("mainnetBody")}
+          <p className="label mt-8 max-w-lg text-[22px] leading-tight text-on-clown">
+            {testNetwork ? t("testnetBody") : t("mainnetBody")}
           </p>
           <ButtonLink href="/app" size="lg" variant="secondary" seed={13} className="mt-8">
             {c("openVault")}
           </ButtonLink>
         </Reveal>
         <Reveal delay={0.15}>
-          <NemaSquid className="animate-bob w-[min(60vw,300px)] drop-shadow-[8px_10px_0_rgb(8_22_52/0.4)]" title="" />
+          <NemaSquid className="animate-bob w-[min(60vw,300px)] drop-shadow-[8px_10px_0_var(--shadow)]" title="" />
         </Reveal>
       </div>
       <TornEdge to="var(--tape)" seed={27} fringe={false} />

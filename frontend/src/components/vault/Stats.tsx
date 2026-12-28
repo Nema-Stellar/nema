@@ -85,7 +85,7 @@ export function Stats({
           label={t("balance")}
           value={
             value !== null ? (
-              <span className="text-clown">
+              <span className="text-clown-text">
                 {format.amount(value, 7, 7)} <span className="text-[16px] text-muted">USDT0</span>
               </span>
             ) : (
@@ -98,7 +98,7 @@ export function Stats({
           label={t("earned")}
           value={
             earned !== null ? (
-              <span className={earned >= 0n ? "text-emerald-600" : "text-red-600"}>
+              <span className={earned >= 0n ? "text-gain" : "text-loss"}>
                 {earned >= 0n ? "+" : ""}
                 {format.amount(earned, 7)}
                 {earnedPct !== null && (
@@ -129,13 +129,13 @@ export function Stats({
       {realized !== null && unrealized !== null && (realized !== 0n || unrealized !== 0n || earned !== 0n) && (
         <p className="tabular mt-4 text-[13px] text-muted">
           {t("realized")}{" "}
-          <span className={realized >= 0n ? "text-emerald-600" : "text-red-600"}>
+          <span className={realized >= 0n ? "text-gain" : "text-loss"}>
             {realized >= 0n ? "+" : ""}
             {format.amount(realized, 7)}
           </span>
           {" · "}
           {t("unrealized")}{" "}
-          <span className={unrealized >= 0n ? "text-emerald-600" : "text-red-600"}>
+          <span className={unrealized >= 0n ? "text-gain" : "text-loss"}>
             {unrealized >= 0n ? "+" : ""}
             {format.amount(unrealized, 7)}
           </span>

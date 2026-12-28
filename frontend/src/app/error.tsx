@@ -24,7 +24,7 @@ export default function ErrorPage({
   return (
     <>
       <PageHeader kicker={t("kicker")} title={t("title")}>
-        <p className="label max-w-2xl text-[20px] leading-snug text-ink sm:text-[24px]">
+        <p className="label max-w-2xl text-[20px] leading-snug text-paper sm:text-[24px]">
           {t("lead")}
         </p>
       </PageHeader>
